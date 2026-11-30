@@ -247,8 +247,6 @@ class OTRNSubscriber : FrameLayout, SubscriberListener,
 
     // Latest value from the prop setter ("" = no language); null until the setter runs.
     private var translationLanguage: String? = null
-    // Value the native object has now (null = no language).
-    private var appliedTranslationLanguage: String? = null
 
     fun setTranslationLanguage(value: String?) {
         translationLanguage = value ?: ""
@@ -260,10 +258,8 @@ class OTRNSubscriber : FrameLayout, SubscriberListener,
         val language = (translationLanguage
             ?: this.props?.get("translationLanguage") as? String)
             ?.ifEmpty { null }
-        if (language == appliedTranslationLanguage) return
         try {
             target.setCaptionsTranslationLanguage(language)
-            appliedTranslationLanguage = language
         } catch (e: IllegalArgumentException) {
             Log.w(TAG, "translationLanguage not applied: ${e.message}")
         }
@@ -331,7 +327,6 @@ class OTRNSubscriber : FrameLayout, SubscriberListener,
         if (this.props?.get("subscribeToCaptions") != null) {
             subscriber?.setSubscribeToCaptions(this.props?.get("subscribeToCaptions") as Boolean)
         }
-        appliedTranslationLanguage = null
         applyTranslationLanguage()
         if (this.props?.get("audioVolume") != null) {
             subscriber?.setAudioVolume(this.props?.get("audioVolume") as Double)

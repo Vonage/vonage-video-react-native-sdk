@@ -132,8 +132,6 @@ class OTRNPublisher : FrameLayout, PublisherListener,
 
     // Latest value from the prop setter ("" = no language); null until the setter runs.
     private var inputLanguage: String? = null
-    // Value the native object has now (null = no language).
-    private var appliedInputLanguage: String? = null
 
     fun setInputLanguage(value: String?) {
         inputLanguage = value ?: ""
@@ -145,10 +143,8 @@ class OTRNPublisher : FrameLayout, PublisherListener,
         val language = (inputLanguage
             ?: this.props?.get("inputLanguage") as? String)
             ?.ifEmpty { null }
-        if (language == appliedInputLanguage) return
         try {
             target.setCaptionsInputLanguage(language)
-            appliedInputLanguage = language
         } catch (e: IllegalArgumentException) {
             Log.w("OTRNPublisher", "inputLanguage not applied: ${e.message}")
         }
@@ -331,7 +327,6 @@ class OTRNPublisher : FrameLayout, PublisherListener,
 
         publisher?.setPublishAudio(this.props?.get("publishAudio") as Boolean)
         publisher?.setPublishCaptions(this.props?.get("publishCaptions") as Boolean)
-        appliedInputLanguage = null
         applyInputLanguage()
         val degradationPreferenceInt =
             (this.props?.get("degradationPreference") as? Double)?.toInt() ?: -1

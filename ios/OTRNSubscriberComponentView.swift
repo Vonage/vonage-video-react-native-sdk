@@ -120,7 +120,6 @@ import React
             properties["subscribeToVideo"] as Any)
         subscriber.subscribeToCaptions = Utils.sanitizeBooleanProperty(
             properties["subscribeToCaptions"] as Any)
-        appliedTranslationLanguage = nil
         applyTranslationLanguage(
             properties["translationLanguage"] as? String, to: subscriber)
         subscriber.preferredFrameRate = (properties["preferredFrameRate"] as? NSNumber)?.floatValue
@@ -179,9 +178,6 @@ import React
         subscriber.subscribeToCaptions = subscribeToCaptions
     }
 
-    // Value the native subscriber has now (nil = no language).
-    private var appliedTranslationLanguage: String?
-
     @objc public func setTranslationLanguage(_ language: String) {
         guard let subscriber = OTRN.sharedState.subscribers[streamId ?? ""]
         else { return }
@@ -192,12 +188,9 @@ import React
         _ value: String?, to subscriber: OTSubscriber
     ) {
         let language = Utils.languageOrNil(value)
-        if language == appliedTranslationLanguage { return }
         subscriber.captionsTranslationLanguage = language
         // The native setter drops a value it cannot apply without an error, so read it back.
-        if Utils.isSameLanguage(subscriber.captionsTranslationLanguage, language) {
-            appliedTranslationLanguage = language
-        } else {
+        if !Utils.isSameLanguage(subscriber.captionsTranslationLanguage, language) {
             print("OTRN: translationLanguage not applied: \(language ?? "nil")")
         }
     }

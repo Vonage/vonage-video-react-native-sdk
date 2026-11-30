@@ -157,7 +157,6 @@ import React
         publisher.publishCaptions = Utils.sanitizeBooleanProperty(
             properties["publishCaptions"] as Any
         )
-        appliedInputLanguage = nil
         applyInputLanguage(
             properties["inputLanguage"] as? String, to: publisher)
         publisher.degradationPreference = Utils.convertVideoDegradationPreference(
@@ -297,9 +296,6 @@ import React
         publisher.cameraZoomFactor = cameraZoomFactor
     }
 
-    // Value the native publisher has now (nil = no language).
-    private var appliedInputLanguage: String?
-
     @objc public func setInputLanguage(_ language: String) {
         guard let publisherId = self.publisherId,
             let publisher = OTRN.sharedState.publishers[publisherId]
@@ -311,12 +307,9 @@ import React
         _ value: String?, to publisher: OTPublisher
     ) {
         let language = Utils.languageOrNil(value)
-        if language == appliedInputLanguage { return }
         publisher.captionsInputLanguage = language
         // The native setter drops a value it cannot apply without an error, so read it back.
-        if Utils.isSameLanguage(publisher.captionsInputLanguage, language) {
-            appliedInputLanguage = language
-        } else {
+        if !Utils.isSameLanguage(publisher.captionsInputLanguage, language) {
             print("OTRN: inputLanguage not applied: \(language ?? "nil")")
         }
     }
