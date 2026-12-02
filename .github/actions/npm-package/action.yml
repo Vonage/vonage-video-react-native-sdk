@@ -26,6 +26,10 @@ inputs:
     description: Publish token to validate in verify mode, so a bad token fails before any target is published
     required: false
     default: ''
+  trusted-publishing:
+    description: "'true' to publish with npm trusted publishing (OIDC) instead of a token. The calling job needs id-token: write"
+    required: false
+    default: 'false'
   verify-publication:
     description: "'true' to read the version back from the registry after publishing"
     required: false
@@ -52,6 +56,10 @@ runs:
         node-version: '22'
         registry-url: ${{ inputs.registry-url }}
         scope: ${{ inputs.scope }}
+    - name: Upgrade npm for trusted publishing
+      if: inputs.trusted-publishing == 'true'
+      shell: bash
+      run: npm install -g npm@^11.21.0
 
     - name: Install dependencies and build
       shell: bash
@@ -72,7 +80,7 @@ runs:
       run: bash "$GITHUB_ACTION_PATH/check-published.sh"
 
     - name: Check publish token
-      if: (inputs.mode == 'publish' || inputs.publish-token != '') && steps.published.outputs.skip != 'true'
+      if: inputs.trusted-publishing != 'true' && (inputs.mode == 'publish' || inputs.publish-token != '') && steps.published.outputs.skip != 'true'
       shell: bash
       env:
         REGISTRY_URL: ${{ inputs.registry-url }}
