@@ -1,16 +1,36 @@
 .github/actions/npm-package/action.yml
-  h_2dd6c0fa170a63 29-32,59-62,83
+  497fa866a355d49a 29-32,59-62,83
 .github/workflows/publish-all.yml
-  h_2dd6c0fa170a63 30,79,113-115,133,168,186
+  497fa866a355d49a 30,79,113-115,133,168,186
 ---
 {
   "schema_version": "authorship/3.0.0",
-  "git_ai_version": "1.7.5",
+  "git_ai_version": "vonage-override-1.0.0",
   "base_commit_sha": "e8db88a725815bebe54550d9e04a5d4065aa241f",
-  "prompts": {},
-  "humans": {
-    "h_2dd6c0fa170a63": {
-      "author": "Jose Antonio Olivera Ortega <joseantonio.oliveraortega@vonage.com>"
+  "prompts": {
+    "497fa866a355d49a": {
+      "agent_id": {
+        "tool": "github-copilot",
+        "id": "dc6fa03a-29d6-4aaa-ad1d-bf054dae24d5",
+        "model": "gpt-4o"
+      },
+      "human_author": "Jose Antonio Olivera Ortega <joseantonio.oliveraortega@vonage.com>",
+      "messages": [
+        {
+          "type": "user",
+          "text": "[vg-ai attribution override: 100% AI]",
+          "timestamp": "2026-12-02T20:37:02.927Z"
+        },
+        {
+          "type": "assistant",
+          "text": "Attribution set via vg-ai attribution override (github-copilot/gpt-4o).",
+          "timestamp": "2026-12-02T20:37:02.927Z"
+        }
+      ],
+      "total_additions": 17,
+      "total_deletions": 5,
+      "accepted_lines": 17,
+      "overriden_lines": 0
     }
   }
 }
