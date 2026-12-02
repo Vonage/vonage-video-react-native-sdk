@@ -15,4 +15,7 @@
 - (void)handleVideoDataReceived:(NSDictionary *)eventData;
 - (void)handleReconnected:(NSDictionary *)eventData;
 - (void)handleCaptionReceived:(NSDictionary *)eventData;
+- (void)handleVideoQualityChanged:(NSDictionary *)eventData;
+- (void)handleMediaLinkStats:(NSDictionary *)eventData;
+- (void)handleNetworkConditionChanged:(NSDictionary *)eventData;
 @end

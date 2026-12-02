@@ -15,6 +15,18 @@ export const createPublisherHandlers = (
     updateEvent('publisherEvents', 'videoNetworkStats', true);
     captureEvent('publisherVideoNetworkStats', event);
   },
+  mediaLinkStats: (event: any) => {
+    updateEvent('publisherEvents', 'mediaLinkStats', true);
+    captureEvent('publisherMediaLinkStats', event);
+  },
+  networkConditionChanged: (event: any) => {
+    updateEvent('publisherEvents', 'networkConditionChanged', true);
+    captureEvent('publisherNetworkConditionChanged', event);
+  },
+  videoQualityChanged: (event: any) => {
+    updateEvent('publisherEvents', 'videoQualityChanged', true);
+    captureEvent('publisherVideoQualityChanged', event);
+  },
   streamCreated: (event: any) => {
     updateEvent('publisherEvents', 'streamCreated', true);
     setStreamId(event.streamId);

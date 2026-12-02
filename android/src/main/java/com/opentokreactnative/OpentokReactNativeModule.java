@@ -122,6 +122,7 @@ public class OpentokReactNativeModule extends NativeOpentokSpec implements
             publisher.setMuteListener(null);
             publisher.setVideoListener(null);
             publisher.setVideoStatsListener(null);
+            publisher.setMediaLinkStatsListener(null);
             publisher.setRtcStatsReportListener(null);
             Session session = publisher.getSession();
             if (session != null) {
@@ -135,6 +136,7 @@ public class OpentokReactNativeModule extends NativeOpentokSpec implements
             subscriber.setCaptionsListener(null);
             subscriber.setAudioStatsListener(null);
             subscriber.setVideoStatsListener(null);
+            subscriber.setMediaLinkStatsListener(null);
             subscriber.setVideoListener(null);
             subscriber.setStreamListener(null);
             subscriber.setAudioLevelListener(null);

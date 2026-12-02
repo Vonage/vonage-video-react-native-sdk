@@ -174,6 +174,64 @@ class Utils {
             return "unknown"
         }
     }
+    static func convertNetworkDegradationSource(
+        _ source: OTNetworkDegradationSource
+    ) -> String {
+        switch source {
+        case .none:
+            return "none"
+        case .local:
+            return "local"
+        case .remote:
+            return "remote"
+        default:
+            return "bothOrUnclear"
+        }
+    }
+    static func convertNetworkConditionChangedReason(
+        _ reason: OTNetworkReason
+    ) -> String {
+        switch reason {
+        case .networkConditionChange:
+            return "networkConditionChange"
+        default:
+            return convertNetworkConditionReason(reason)
+        }
+    }
+    static func convertPublisherVideoQualityChangedReason(
+        _ reason: OTPublisherVideoEventReason
+    ) -> String {
+        switch reason {
+        case .qualityDegradationBandwidth:
+            return "bandwidth"
+        case .qualityDegradationCPU:
+            return "cpu"
+        case .qualityDegradationOther:
+            return "other"
+        case .codecChange:
+            return "codecChange"
+        case .resolutionChange:
+            return "resolutionChange"
+        default:
+            return "none"
+        }
+    }
+    static func convertSubscriberVideoQualityChangedReason(
+        _ reason: OTSubscriberVideoEventReason
+    ) -> String {
+        switch reason {
+        case .videoInterruption:
+            return "videoInterruption"
+        case .codecChange:
+            return "codecChange"
+        case .resolutionChange:
+            return "resolutionChange"
+        case .senderQualityRestriction:
+            return "senderQualityRestriction"
+        default:
+            return "none"
+        }
+    }
 
     static func sanitizeIncludeServer(_ value: Any)
         -> OTSessionICEIncludeServers

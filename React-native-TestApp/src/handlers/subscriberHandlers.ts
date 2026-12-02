@@ -38,6 +38,18 @@ export const createSubscriberHandlers = (
     updateEvent('subscriberEvents', 'videoNetworkStats', true);
     captureEvent?.('subscriberVideoNetworkStats', event);
   },
+  mediaLinkStats: (event: any) => {
+    updateEvent('subscriberEvents', 'mediaLinkStats', true);
+    captureEvent?.('subscriberMediaLinkStats', event);
+  },
+  networkConditionChanged: (event: any) => {
+    updateEvent('subscriberEvents', 'networkConditionChanged', true);
+    captureEvent?.('subscriberNetworkConditionChanged', event);
+  },
+  videoQualityChanged: (event: any) => {
+    updateEvent('subscriberEvents', 'videoQualityChanged', true);
+    captureEvent?.('subscriberVideoQualityChanged', event);
+  },
   rtcStatsReport: (event: any) => {
     updateEvent('subscriberEvents', 'rtcStatsReport', true);
   },

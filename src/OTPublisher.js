@@ -13,32 +13,12 @@ import {
   getPublisherStream,
 } from './helpers/OTSessionHelper';
 import { sanitizeProperties } from './helpers/OTPublisherHelper';
+import {
+  getParsedStatsPayload,
+  parseJsonStats,
+  withStats,
+} from './helpers/OTStatsHelper';
 import OTContext from './contexts/OTContext';
-
-const parseStatsString = (rawStats) => {
-  if (typeof rawStats !== 'string' || rawStats.length === 0) {
-    return undefined;
-  }
-
-  try {
-    return JSON.parse(rawStats);
-  } catch {
-    return undefined;
-  }
-};
-
-const getParsedStatsPayload = (nativeEvent) => {
-  if (!nativeEvent || typeof nativeEvent !== 'object') {
-    return nativeEvent;
-  }
-
-  const parsedJsonStats = parseStatsString(nativeEvent.jsonStats);
-  if (parsedJsonStats !== undefined) {
-    return parsedJsonStats;
-  }
-
-  return nativeEvent.jsonStats ?? nativeEvent;
-};
 
 export default class OTPublisher extends React.Component {
   eventHandlers = {};
@@ -122,6 +102,10 @@ export default class OTPublisher extends React.Component {
     this.eventHandlers.audioLevel = this.props.eventHandlers?.audioLevel;
     this.eventHandlers.audioNetworkStats =
       this.props.eventHandlers?.audioNetworkStats;
+    this.eventHandlers.mediaLinkStats =
+      this.props.eventHandlers?.mediaLinkStats;
+    this.eventHandlers.networkConditionChanged =
+      this.props.eventHandlers?.networkConditionChanged;
     this.eventHandlers.rtcStatsReport =
       this.props.eventHandlers?.rtcStatsReport;
     this.eventHandlers.videoDisabled = this.props.eventHandlers?.videoDisabled;
@@ -132,6 +116,8 @@ export default class OTPublisher extends React.Component {
     this.eventHandlers.videoEnabled = this.props.eventHandlers?.videoEnabled;
     this.eventHandlers.videoNetworkStats =
       this.props.eventHandlers?.videoNetworkStats;
+    this.eventHandlers.videoQualityChanged =
+      this.props.eventHandlers?.videoQualityChanged;
     this.publisherProperties = sanitizeProperties(this.props.properties);
 
     if (Platform.OS === 'android') {
@@ -357,6 +343,7 @@ export default class OTPublisher extends React.Component {
         emitAudioLevel={!!this.props.eventHandlers?.audioLevel}
         emitAudioNetworkStats={!!this.props.eventHandlers?.audioNetworkStats}
         emitVideoNetworkStats={!!this.props.eventHandlers?.videoNetworkStats}
+        emitMediaLinkStats={!!this.props.eventHandlers?.mediaLinkStats}
         onError={(event) => {
           this.props.eventHandlers?.error?.(event.nativeEvent);
         }}
@@ -379,6 +366,23 @@ export default class OTPublisher extends React.Component {
         }
         onMuteForced={(event) => {
           this.props.eventHandlers?.muteForced?.();
+        }}
+        onMediaLinkStats={
+          this.props.eventHandlers?.mediaLinkStats
+            ? (event) => {
+                this.props.eventHandlers.mediaLinkStats(
+                  parseJsonStats(
+                    event.nativeEvent.jsonStats,
+                    'OTPublisher mediaLinkStats'
+                  )
+                );
+              }
+            : undefined
+        }
+        onNetworkConditionChanged={(event) => {
+          this.props.eventHandlers?.networkConditionChanged?.(
+            withStats(event.nativeEvent, 'OTPublisher networkConditionChanged')
+          );
         }}
         onAudioNetworkStats={
           this.props.eventHandlers?.audioNetworkStats
@@ -415,6 +419,11 @@ export default class OTPublisher extends React.Component {
               }
             : undefined
         }
+        onVideoQualityChanged={(event) => {
+          this.props.eventHandlers?.videoQualityChanged?.(
+            withStats(event.nativeEvent, 'OTPublisher videoQualityChanged')
+          );
+        }}
         style={this.props.style}
         {...this.state.publisherProperties}
       />

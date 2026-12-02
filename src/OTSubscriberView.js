@@ -4,27 +4,7 @@ import PropTypes from 'prop-types';
 import { OT } from './OT';
 import OTRNSubscriber from './OTSubscriberNativeComponent';
 import OTContext from './contexts/OTContext';
-
-const withParsedJsonStats = (nativeEvent) => {
-  if (!nativeEvent || typeof nativeEvent !== 'object') {
-    return nativeEvent;
-  }
-
-  const { jsonStats } = nativeEvent;
-
-  if (typeof jsonStats !== 'string' || jsonStats.length === 0) {
-    return nativeEvent;
-  }
-
-  try {
-    return {
-      ...nativeEvent,
-      stats: JSON.parse(jsonStats),
-    };
-  } catch {
-    return nativeEvent;
-  }
-};
+import { withParsedJsonStats, withStats } from './helpers/OTStatsHelper';
 
 export default class OTSubscriberView extends React.Component {
   static defaultProps = {
@@ -85,6 +65,7 @@ export default class OTSubscriberView extends React.Component {
         emitAudioLevel={!!eventHandlers.audioLevel}
         emitAudioNetworkStats={!!eventHandlers.audioNetworkStats}
         emitVideoNetworkStats={!!eventHandlers.videoNetworkStats}
+        emitMediaLinkStats={!!eventHandlers.mediaLinkStats}
         subscribeToAudio={subscribeToAudio}
         subscribeToVideo={subscribeToVideo}
         scaleBehavior={scaleBehavior}
@@ -119,6 +100,20 @@ export default class OTSubscriberView extends React.Component {
         }}
         onCaptionReceived={(event) => {
           eventHandlers.captionReceived?.(event.nativeEvent);
+        }}
+        onMediaLinkStats={
+          eventHandlers.mediaLinkStats
+            ? (event) => {
+                eventHandlers.mediaLinkStats(
+                  withStats(event.nativeEvent, 'OTSubscriber mediaLinkStats')
+                );
+              }
+            : undefined
+        }
+        onNetworkConditionChanged={(event) => {
+          eventHandlers.networkConditionChanged?.(
+            withStats(event.nativeEvent, 'OTSubscriber networkConditionChanged')
+          );
         }}
         onVideoDataReceived={(event) => {
           eventHandlers.videoDataReceived?.(event.nativeEvent);
@@ -155,6 +150,11 @@ export default class OTSubscriberView extends React.Component {
               }
             : undefined
         }
+        onVideoQualityChanged={(event) => {
+          eventHandlers.videoQualityChanged?.(
+            withStats(event.nativeEvent, 'OTSubscriber videoQualityChanged')
+          );
+        }}
         style={style}
       />
     );

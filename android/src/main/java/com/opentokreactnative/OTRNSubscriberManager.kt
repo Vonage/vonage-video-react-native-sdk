@@ -94,6 +94,10 @@ class OTRNSubscriberManager(context: ReactApplicationContext) :
         view?.setEmitVideoNetworkStats(value)
     }
 
+    override fun setEmitMediaLinkStats(view: OTRNSubscriber?, value: Boolean) {
+        view?.setEmitMediaLinkStats(value)
+    }
+
     override fun updateProperties(
         viewToUpdate: OTRNSubscriber,
         props: ReactStylesDiffMap?

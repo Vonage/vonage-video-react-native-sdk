@@ -633,6 +633,41 @@ private class PublisherNetworkStatsDelegateHandler: NSObject,
             impl.strictUIViewContainer?.handleVideoNetworkStats(jsonString)
         }
     }
+    func publisher(
+        _ publisher: OTPublisherKit,
+        videoQualityChanged stats: OTPublisherKitVideoNetworkStats,
+        reason: OTPublisherVideoEventReason
+    ) {
+        let eventData: [String: Any] = [
+            "reason": Utils.convertPublisherVideoQualityChangedReason(reason),
+            "jsonStats": EventUtils.jsonString(
+                EventUtils.preparePublisherVideoNetworkStatsItem(stats)
+            ),
+        ]
+        impl?.strictUIViewContainer?.handleVideoQualityChanged(eventData)
+    }
+    func publisher(
+        _ publisher: OTPublisherKit,
+        mediaLinkStatsUpdated mediaLinkStats: [OTPublisherKitMediaLinkStats]
+    ) {
+        let jsonString = EventUtils.jsonString(
+            mediaLinkStats.map { EventUtils.preparePublisherMediaLinkStats($0) }
+        )
+        impl?.strictUIViewContainer?.handleMediaLinkStats(jsonString)
+    }
+    func publisher(
+        _ publisher: OTPublisherKit,
+        networkConditionChanged mediaLinkStats: OTPublisherKitMediaLinkStats,
+        reason: OTNetworkReason
+    ) {
+        let eventData: [String: Any] = [
+            "reason": Utils.convertNetworkConditionChangedReason(reason),
+            "jsonStats": EventUtils.jsonString(
+                EventUtils.preparePublisherMediaLinkStats(mediaLinkStats)
+            ),
+        ]
+        impl?.strictUIViewContainer?.handleNetworkConditionChanged(eventData)
+    }
 }
 
 private class PublisherRtcStatsDelegateHandler: NSObject,

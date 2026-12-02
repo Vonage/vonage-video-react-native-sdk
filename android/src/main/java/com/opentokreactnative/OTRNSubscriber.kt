@@ -24,7 +24,10 @@ import com.opentok.android.VideoUtils
 import com.opentokreactnative.utils.Utils;
 import com.opentokreactnative.utils.EventUtils;
 import com.opentokreactnative.utils.toVideoScaleType;
-import com.opentokreactnative.utils.toQualityRestrictionString
+import com.opentokreactnative.utils.toWritableMap
+import com.opentokreactnative.utils.toNetworkConditionChangedReasonString
+import com.opentokreactnative.utils.toStatsJson
+import com.opentokreactnative.utils.toSubscriberVideoQualityChangedReasonString
 import java.lang.ref.WeakReference
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
@@ -39,7 +42,8 @@ class OTRNSubscriber : FrameLayout, SubscriberListener,
     SubscriberKit.AudioStatsListener,
     SubscriberKit.VideoStatsListener,
     SubscriberKit.VideoListener,
-    SubscriberKit.StreamListener {
+    SubscriberKit.StreamListener,
+    SubscriberKit.MediaLinkStatsListener {
     private var session: Session? = null
     private var stream: Stream? = null
     private var sessionId: String? = ""
@@ -54,6 +58,7 @@ class OTRNSubscriber : FrameLayout, SubscriberListener,
     @Volatile private var emitAudioLevel: Boolean = false
     @Volatile private var emitAudioNetworkStats: Boolean = false
     @Volatile private var emitVideoNetworkStats: Boolean = false
+    @Volatile private var emitMediaLinkStats: Boolean = false
 
     // Stream metadata cache. Written in two ways: primed once at subscribe time,
     // then patched when a property callback delivers a new value. AtomicReference
@@ -211,6 +216,10 @@ class OTRNSubscriber : FrameLayout, SubscriberListener,
         emitVideoNetworkStats = value
     }
 
+    public fun setEmitMediaLinkStats(value: Boolean) {
+        emitMediaLinkStats = value
+    }
+
     public fun setSubscribeToAudio(value: Boolean) {
         subscriber?.subscribeToAudio = value
     }
@@ -294,6 +303,7 @@ class OTRNSubscriber : FrameLayout, SubscriberListener,
         subscriber?.setCaptionsListener(this)
         subscriber?.setAudioStatsListener(this)
         subscriber?.setVideoStatsListener(this)
+        subscriber?.setMediaLinkStatsListener(this)
         subscriber?.setVideoListener(this)
         subscriber?.setStreamListener(this)
         subscriber?.setAudioLevelListener(this)
@@ -446,38 +456,7 @@ class OTRNSubscriber : FrameLayout, SubscriberListener,
 
         // Serialize stats to JSON string to match iOS Fabric event pattern.
         // iOS sends { stream, jsonStats } where jsonStats is a JSON string.
-        val statsJson = JSONObject().apply {
-            put("videoPacketsLost", videoPacketsLost)
-            put("videoBytesReceived", videoBytesReceived)
-            put("videoPacketsReceived", videoPacketsReceived)
-            put("timestamp", timeStamp)
-            stats?.senderStats?.let { sender ->
-                put("senderStats", JSONObject().apply {
-                    put("connectionMaxAllocatedBitrate", sender.connectionMaxAllocatedBitrate)
-                    put("connectionEstimatedBandwidth", sender.connectionEstimatedBandwidth)
-                })
-            }
-            put("width", stats?.width ?: 0)
-            put("height", stats?.height ?: 0)
-            put("decodedFrameRate", stats?.decodedFrameRate?.takeIf { it.isFinite() } ?: 0.0)
-            put("bitrate", stats?.bitrate ?: 0L)
-            put("totalBitrate", stats?.totalBitrate ?: 0L)
-            put("pauseCount", stats?.pauseCount ?: 0L)
-            put("totalPausesDuration", stats?.totalPausesDuration ?: 0L)
-            put("freezeCount", stats?.freezeCount ?: 0L)
-            put("totalFreezesDuration", stats?.totalFreezesDuration ?: 0L)
-            stats?.codec?.let { put("codec", it) }
-            put(
-                "senderQualityRestriction",
-                (stats?.senderQualityRestriction
-                    ?: SubscriberKit.SubscriberVideoStats.QUALITY_RESTRICTION_UNKNOWN).toQualityRestrictionString()
-            )
-            put(
-                "remotePublisherQualityRestriction",
-                (stats?.remotePublisherQualityRestriction
-                    ?: SubscriberKit.SubscriberVideoStats.QUALITY_RESTRICTION_UNKNOWN).toQualityRestrictionString()
-            )
-        }
+        val statsJson = stats.toStatsJson()
 
         val stream = buildStreamMapFromCache()
         val payload = Arguments.createMap().apply {
@@ -541,6 +520,44 @@ class OTRNSubscriber : FrameLayout, SubscriberListener,
                 putMap("stream", stream)
             }
         emitOpenTokEvent("onVideoDisableWarningLifted", payload)
+    }
+
+    override fun onVideoQualityChanged(
+        subscriber: SubscriberKit?,
+        stats: SubscriberKit.SubscriberVideoStats,
+        reason: String?
+    ) {
+        val payload = Arguments.createMap().apply {
+            putString("jsonStats", stats.toStatsJson().toString())
+            putMap("stream", buildStreamMapFromCache())
+            putString("reason", reason.toSubscriberVideoQualityChangedReasonString())
+        }
+        emitOpenTokEvent("onVideoQualityChanged", payload)
+    }
+
+    override fun onMediaLinkStats(
+        subscriber: SubscriberKit?,
+        stats: SubscriberKit.SubscriberMediaLinkStats
+    ) {
+        if (!emitMediaLinkStats) return
+        val payload = Arguments.createMap().apply {
+            putString("jsonStats", stats.toWritableMap().toString())
+            putMap("stream", buildStreamMapFromCache())
+        }
+        emitOpenTokEvent("onMediaLinkStats", payload)
+    }
+
+    override fun onNetworkConditionChanged(
+        subscriber: SubscriberKit?,
+        stats: SubscriberKit.SubscriberMediaLinkStats,
+        reason: String?
+    ) {
+        val payload = Arguments.createMap().apply {
+            putString("jsonStats", stats.toWritableMap().toString())
+            putMap("stream", buildStreamMapFromCache())
+            putString("reason", reason.toNetworkConditionChangedReasonString())
+        }
+        emitOpenTokEvent("onNetworkConditionChanged", payload)
     }
 
     override fun onReconnected(subscriber: SubscriberKit?) {

@@ -100,24 +100,51 @@ class EventUtils {
         return layerStats;
     }
 
-    static func preparePublisherVideoNetworkStats(_ videoStats: [OTPublisherKitVideoNetworkStats]) -> [Dictionary<String, Any>] {
-        var statsArray:[Dictionary<String, Any>] = [];
-        for value in videoStats {
-            var stats: Dictionary<String, Any> = [:];
-            stats["connectionId"] = value.connectionId;
-            stats["subscriberId"] = value.subscriberId;
-            stats["videoPacketsLost"] = value.videoPacketsLost;
-            stats["videoBytesSent"] = value.videoBytesSent;
-            stats["videoPacketsSent"] = value.videoPacketsSent;
-            stats["timestamp"] = value.timestamp;
-            stats["startTime"] = value.startTime;
-            stats["videoLayers"] = value.videoLayers.map { preparePublisherVideoLayerStats($0) };
-            if let transport = value.transport {
-                stats["transport"] = prepareTransportStats(transport);
-            }
-            statsArray.append(stats);
+    // Stats dictionaries only hold strings, finite numbers and nested containers, so serialization
+    // can't fail unless the SDK has a bug. Crash at the caller's location instead of dropping the event.
+    static func jsonString(_ value: Any, file: StaticString = #fileID, line: UInt = #line) -> String {
+        do {
+            let data = try JSONSerialization.data(withJSONObject: value);
+            return String(decoding: data, as: UTF8.self);
+        } catch {
+            fatalError("Event stats JSON serialization failed: \(error)", file: file, line: line);
         }
-        return statsArray;
+    }
+
+    static func preparePublisherVideoNetworkStatsItem(_ value: OTPublisherKitVideoNetworkStats) -> Dictionary<String, Any> {
+        var stats: Dictionary<String, Any> = [:];
+        stats["connectionId"] = value.connectionId;
+        stats["subscriberId"] = value.subscriberId;
+        stats["videoPacketsLost"] = value.videoPacketsLost;
+        stats["videoBytesSent"] = value.videoBytesSent;
+        stats["videoPacketsSent"] = value.videoPacketsSent;
+        stats["timestamp"] = value.timestamp;
+        stats["startTime"] = value.startTime;
+        stats["videoLayers"] = value.videoLayers.map { preparePublisherVideoLayerStats($0) };
+        if let transport = value.transport {
+            stats["transport"] = prepareTransportStats(transport);
+        }
+        return stats;
+    }
+
+    static func preparePublisherVideoNetworkStats(_ videoStats: [OTPublisherKitVideoNetworkStats]) -> [Dictionary<String, Any>] {
+        return videoStats.map { preparePublisherVideoNetworkStatsItem($0) };
+    }
+
+    static func preparePublisherMediaLinkStats(_ value: OTPublisherKitMediaLinkStats) -> Dictionary<String, Any> {
+        var stats: Dictionary<String, Any> = [:];
+        stats["connectionId"] = value.connectionId;
+        stats["subscriberId"] = value.subscriberId;
+        stats["transport"] = prepareTransportStats(value.transport);
+        return stats;
+    }
+
+    static func prepareSubscriberMediaLinkStats(_ value: OTSubscriberKitMediaLinkStats) -> Dictionary<String, Any> {
+        var stats: Dictionary<String, Any> = [:];
+        stats["transport"] = prepareTransportStats(value.transport);
+        stats["remotePublisherTransport"] = prepareTransportStats(value.remotePublisherTransport);
+        stats["networkDegradationSource"] = Utils.convertNetworkDegradationSource(value.networkDegradationSource);
+        return stats;
     }
 
     static func preparePublisherAudioNetworkStats(_ audioStats: [OTPublisherKitAudioNetworkStats]) -> [Dictionary<String, Any>] {

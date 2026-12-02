@@ -18,8 +18,11 @@ import type {
 } from './NativeOpentok';
 import type {
   ErrorEvent,
+  PublisherMediaLinkStatsEvent,
+  PublisherNetworkConditionChangedEvent,
   PublisherRTCStatsReportEvent,
   PublisherVideoNetworkStatsEvent,
+  PublisherVideoQualityChangedEvent,
   StreamEvent as PublisherStreamEvent,
 } from './OTPublisherNativeComponent';
 import type {
@@ -27,8 +30,11 @@ import type {
   SubscriberAudioLevelEvent,
   SubscriberAudioStatsEvent,
   SubscriberCaptionEvent,
+  SubscriberMediaLinkStatsEvent,
+  SubscriberNetworkConditionChangedEvent,
   SubscriberRTCStatsReportEvent,
   SubscriberVideoNetworkStatsEvent,
+  SubscriberVideoQualityChangedEvent,
   VideoDisabledEvent,
   VideoEnabledEvent,
 } from './OTSubscriberNativeComponent';
@@ -48,15 +54,21 @@ export type {
   Stream,
   StreamEvent,
   ErrorEvent,
+  PublisherMediaLinkStatsEvent,
+  PublisherNetworkConditionChangedEvent,
   PublisherRTCStatsReportEvent,
   PublisherVideoNetworkStatsEvent,
+  PublisherVideoQualityChangedEvent,
   PublisherStreamEvent,
   StreamErrorEvent,
   SubscriberAudioLevelEvent,
   SubscriberAudioStatsEvent,
   SubscriberCaptionEvent,
+  SubscriberMediaLinkStatsEvent,
+  SubscriberNetworkConditionChangedEvent,
   SubscriberRTCStatsReportEvent,
   SubscriberVideoNetworkStatsEvent,
+  SubscriberVideoQualityChangedEvent,
   VideoDisabledEvent,
   VideoEnabledEvent,
 };
@@ -214,6 +226,71 @@ export type VideoNetworkStatsEvent = {
   remotePublisherQualityRestriction: QualityRestriction;
 };
 
+/** Where a network degradation comes from. `bothOrUnclear` is also the fallback for unrecognized native values. */
+export type NetworkDegradationSource = 'none' | 'local' | 'remote' | 'bothOrUnclear';
+
+export type NetworkConditionChangedReason = 'networkConditionChange' | NetworkConditionReason;
+
+/** `none` is also the fallback for unrecognized native values. */
+export type PublisherVideoQualityChangedReason =
+  | 'none'
+  | 'bandwidth'
+  | 'cpu'
+  | 'other'
+  | 'codecChange'
+  | 'resolutionChange';
+
+/** `none` is also the fallback for unrecognized native values. */
+export type SubscriberVideoQualityChangedReason =
+  | 'none'
+  | 'videoInterruption'
+  | 'codecChange'
+  | 'resolutionChange'
+  | 'senderQualityRestriction';
+
+export type PublisherMediaLinkStats = {
+  connectionId?: string;
+  subscriberId?: string;
+  /** Omitted when the native SDK doesn't provide it. */
+  transport?: TransportStats;
+};
+
+export type SubscriberMediaLinkStats = {
+  /** Local transport. Omitted when the native SDK doesn't provide it. */
+  transport?: TransportStats;
+  /**
+   * Remote publisher transport. Limited unless the remote publisher enables `publishSenderStats`.
+   * Omitted when the native SDK doesn't provide it.
+   */
+  remotePublisherTransport?: TransportStats;
+  /** Limited unless the remote publisher enables `publishSenderStats`. */
+  networkDegradationSource: NetworkDegradationSource;
+};
+
+export type PublisherNetworkConditionChangedPayload = PublisherNetworkConditionChangedEvent & {
+  reason: NetworkConditionChangedReason;
+  stats: PublisherMediaLinkStats;
+};
+
+export type PublisherVideoQualityChangedPayload = PublisherVideoQualityChangedEvent & {
+  reason: PublisherVideoQualityChangedReason;
+  stats: PublisherVideoNetworkStats;
+};
+
+export type SubscriberMediaLinkStatsPayload = SubscriberMediaLinkStatsEvent & {
+  stats: SubscriberMediaLinkStats;
+};
+
+export type SubscriberNetworkConditionChangedPayload = SubscriberNetworkConditionChangedEvent & {
+  reason: NetworkConditionChangedReason;
+  stats: SubscriberMediaLinkStats;
+};
+
+export type SubscriberVideoQualityChangedPayload = SubscriberVideoQualityChangedEvent & {
+  reason: SubscriberVideoQualityChangedReason;
+  stats: VideoNetworkStatsEvent;
+};
+
 export type SubscriberAudioNetworkStatsEvent = {
   audioPacketsLost: number;
   audioPacketsReceived: number;
@@ -339,7 +416,10 @@ export type OTPublisherEventHandlers = {
   audioLevel?: CallbackWithParam<{ audioLevel: number }>;
   audioNetworkStats?: CallbackWithParam<PublisherAudioNetworkStats[] | unknown>;
   error?: CallbackWithParam<ErrorEvent | PublisherPermissionsErrorEvent | unknown>;
+  /** Periodic. One entry per subscriber in relayed sessions, one entry in routed sessions. */
+  mediaLinkStats?: CallbackWithParam<PublisherMediaLinkStats[]>;
   muteForced?: Callback;
+  networkConditionChanged?: CallbackWithParam<PublisherNetworkConditionChangedPayload>;
   /** @deprecated Never emitted by the SDK; listen to `error` instead. */
   otrnError?: CallbackWithParam<unknown>;
   rtcStatsReport?: CallbackWithParam<Array<{ connectionId: string; jsonArrayOfReports: string }> | unknown>;
@@ -350,6 +430,7 @@ export type OTPublisherEventHandlers = {
   videoDisableWarningLifted?: CallbackWithParam<unknown>;
   videoEnabled?: CallbackWithParam<{ reason: string }>;
   videoNetworkStats?: CallbackWithParam<PublisherVideoNetworkStats[] | unknown>;
+  videoQualityChanged?: CallbackWithParam<PublisherVideoQualityChangedPayload>;
 };
 
 export type OTSubscriberProperties = {
@@ -388,6 +469,9 @@ export type OTSubscriberEventHandlers = {
   >;
   captionReceived?: CallbackWithParam<SubscriberCaptionEvent | SubscriberCaptionReceivedEvent>;
   error?: CallbackWithParam<StreamErrorEvent | ErrorEvent | unknown>;
+  /** Periodic. */
+  mediaLinkStats?: CallbackWithParam<SubscriberMediaLinkStatsPayload>;
+  networkConditionChanged?: CallbackWithParam<SubscriberNetworkConditionChangedPayload>;
   /** @deprecated Never emitted by the SDK; listen to `error` instead. */
   otrnError?: CallbackWithParam<unknown>;
   reconnected?: CallbackWithParam<SubscriberStreamEvent>;
@@ -411,6 +495,7 @@ export type OTSubscriberEventHandlers = {
     | (SubscriberVideoNetworkStatsEvent & { stats?: VideoNetworkStatsEvent })
     | SubscriberVideoNetworkStatsFlatPayload
   >;
+  videoQualityChanged?: CallbackWithParam<SubscriberVideoQualityChangedPayload>;
 };
 
 export type SubscriberStreamEvent = {

@@ -110,6 +110,7 @@ export E2E_JS_SDK_URL="https://static.opentok.com/v2/js/opentok.min.js"
 | P2P | `p2p.e2e.js` | Publish/subscribe in relayed sessions, unpublish/republish, audio/video toggles |
 | DTX | `dtx.e2e.js` | Publish/subscribe with DTX enabled and disabled |
 | Encryption | `encryption.e2e.js` | E2EE session connect, publish/subscribe, reconnect |
+| Client Observability | `clientObservability.e2e.js` | Publisher and subscriber `mediaLinkStats` payloads in routed and relayed sessions. `videoQualityChanged` and `networkConditionChanged` are `it.todo`: they have no deterministic trigger yet |
 | Screen Sharing | `screenShare.e2e.js` | Swap mode (one publisher switches between camera and screen) and simultaneous mode (a camera publisher and a screen publisher at the same time). The bot checks the streams it receives, their audio and video state, and that a stopped source leaves no stream behind |
 
 ## Architecture
