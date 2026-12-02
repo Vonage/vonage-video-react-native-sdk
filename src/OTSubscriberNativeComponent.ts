@@ -60,6 +60,20 @@ export interface VideoEnabledEvent extends StreamEvent {
   reason: string;
 }
 
+export interface SubscriberMediaLinkStatsEvent extends StreamEvent {
+  jsonStats: string; // JSON object SubscriberMediaLinkStats
+}
+
+export interface SubscriberNetworkConditionChangedEvent extends StreamEvent {
+  reason: string;
+  jsonStats: string; // JSON object SubscriberMediaLinkStats
+}
+
+export interface SubscriberVideoQualityChangedEvent extends StreamEvent {
+  reason: string;
+  jsonStats: string; // JSON object VideoNetworkStatsEvent
+}
+
 export interface NativeProps extends ViewProps {
   sessionId: string;
   streamId: string;
@@ -74,6 +88,7 @@ export interface NativeProps extends ViewProps {
   emitAudioLevel?: boolean;
   emitAudioNetworkStats?: boolean;
   emitVideoNetworkStats?: boolean;
+  emitMediaLinkStats?: boolean;
 
   onSubscriberConnected?: CodegenTypes.BubblingEventHandler<StreamEvent> | null;
   onSubscriberDisconnected?: CodegenTypes.BubblingEventHandler<StreamEvent> | null;
@@ -82,12 +97,15 @@ export interface NativeProps extends ViewProps {
   onAudioLevel?: CodegenTypes.BubblingEventHandler<SubscriberAudioLevelEvent> | null;
   onAudioNetworkStats?: CodegenTypes.BubblingEventHandler<SubscriberAudioStatsEvent> | null;
   onCaptionReceived?: CodegenTypes.BubblingEventHandler<SubscriberCaptionEvent> | null;
+  onMediaLinkStats?: CodegenTypes.BubblingEventHandler<SubscriberMediaLinkStatsEvent> | null;
+  onNetworkConditionChanged?: CodegenTypes.BubblingEventHandler<SubscriberNetworkConditionChangedEvent> | null;
   onVideoDataReceived?: CodegenTypes.BubblingEventHandler<StreamEvent> | null;
   onVideoDisabled?: CodegenTypes.BubblingEventHandler<VideoDisabledEvent> | null;
   onVideoDisableWarning?: CodegenTypes.BubblingEventHandler<StreamEvent> | null;
   onVideoDisableWarningLifted?: CodegenTypes.BubblingEventHandler<StreamEvent> | null;
   onVideoEnabled?: CodegenTypes.BubblingEventHandler<VideoEnabledEvent> | null;
   onVideoNetworkStats?: CodegenTypes.BubblingEventHandler<SubscriberVideoNetworkStatsEvent> | null;
+  onVideoQualityChanged?: CodegenTypes.BubblingEventHandler<SubscriberVideoQualityChangedEvent> | null;
   onReconnected?: CodegenTypes.BubblingEventHandler<StreamEvent> | null;
 }
 

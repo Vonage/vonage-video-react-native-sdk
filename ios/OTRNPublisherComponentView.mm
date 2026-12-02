@@ -61,6 +61,7 @@ static TPayload StreamPayloadFromEventData(NSDictionary *eventData) {
     BOOL _emitAudioLevel;
     BOOL _emitAudioNetworkStats;
     BOOL _emitVideoNetworkStats;
+    BOOL _emitMediaLinkStats;
 }
 
 + (ComponentDescriptorProvider)componentDescriptorProvider {
@@ -185,6 +186,7 @@ static TPayload StreamPayloadFromEventData(NSDictionary *eventData) {
     _emitAudioLevel = newViewProps.emitAudioLevel;
     _emitAudioNetworkStats = newViewProps.emitAudioNetworkStats;
     _emitVideoNetworkStats = newViewProps.emitVideoNetworkStats;
+    _emitMediaLinkStats = newViewProps.emitMediaLinkStats;
 
     [super updateProps:props oldProps:oldProps];
 }
@@ -313,6 +315,35 @@ static TPayload StreamPayloadFromEventData(NSDictionary *eventData) {
             .reason = SafeStdStringFromValue(reason)
         };
         eventEmitter->onVideoDisabled(std::move(payload));
+    }
+}
+- (void)handleVideoQualityChanged:(NSDictionary *)eventData {
+    auto eventEmitter = [self getEventEmitter];
+    if (eventEmitter) {
+        OTRNPublisherEventEmitter::OnVideoQualityChanged payload{
+            .reason = SafeStdStringFromValue(eventData[@"reason"]),
+            .jsonStats = SafeStdStringFromValue(eventData[@"jsonStats"])
+        };
+        eventEmitter->onVideoQualityChanged(std::move(payload));
+    }
+}
+- (void)handleMediaLinkStats:(NSString *)jsonString {
+    if (!_emitMediaLinkStats) { return; }
+    auto eventEmitter = [self getEventEmitter];
+    if (eventEmitter) {
+        OTRNPublisherEventEmitter::OnMediaLinkStats payload{
+            .jsonStats = SafeStdStringFromValue(jsonString)};
+        eventEmitter->onMediaLinkStats(std::move(payload));
+    }
+}
+- (void)handleNetworkConditionChanged:(NSDictionary *)eventData {
+    auto eventEmitter = [self getEventEmitter];
+    if (eventEmitter) {
+        OTRNPublisherEventEmitter::OnNetworkConditionChanged payload{
+            .reason = SafeStdStringFromValue(eventData[@"reason"]),
+            .jsonStats = SafeStdStringFromValue(eventData[@"jsonStats"])
+        };
+        eventEmitter->onNetworkConditionChanged(std::move(payload));
     }
 }
 @end

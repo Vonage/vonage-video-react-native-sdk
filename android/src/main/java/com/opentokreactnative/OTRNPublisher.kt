@@ -20,7 +20,10 @@ import com.opentok.android.PublisherKit.PublisherListener
 import com.opentok.android.Stream
 import com.opentokreactnative.utils.EventUtils;
 import com.opentokreactnative.utils.Utils
+import com.opentokreactnative.utils.toNetworkConditionChangedReasonString
+import com.opentokreactnative.utils.toPublisherVideoQualityChangedReasonString
 import com.opentokreactnative.utils.toVideoScaleType;
+import com.opentokreactnative.utils.toWritableMap
 
 class OTRNPublisher : FrameLayout, PublisherListener,
     PublisherKit.AudioLevelListener,
@@ -28,7 +31,8 @@ class OTRNPublisher : FrameLayout, PublisherListener,
     PublisherKit.AudioStatsListener,
     PublisherKit.MuteListener,
     PublisherKit.VideoStatsListener,
-    PublisherKit.VideoListener {
+    PublisherKit.VideoListener,
+    PublisherKit.MediaLinkStatsListener {
 
     private var sessionId: String? = ""
     private var publisherId: String? = ""
@@ -36,6 +40,7 @@ class OTRNPublisher : FrameLayout, PublisherListener,
     @Volatile private var emitAudioLevel: Boolean = false
     @Volatile private var emitAudioNetworkStats: Boolean = false
     @Volatile private var emitVideoNetworkStats: Boolean = false
+    @Volatile private var emitMediaLinkStats: Boolean = false
 
     private var publisher: Publisher? = null
     private var sharedState = OTRN.getSharedState();
@@ -109,6 +114,10 @@ class OTRNPublisher : FrameLayout, PublisherListener,
 
     public fun setEmitVideoNetworkStats(value: Boolean) {
         emitVideoNetworkStats = value
+    }
+
+    public fun setEmitMediaLinkStats(value: Boolean) {
+        emitMediaLinkStats = value
     }
 
     public fun setPublishAudio(value: Boolean) {
@@ -250,6 +259,8 @@ class OTRNPublisher : FrameLayout, PublisherListener,
         if (this.props?.get("videoSource") == "screen") {
             var publisherBuilder: Publisher.Builder = Publisher.Builder(context)
                 .audioBitrate((this.props?.get("audioBitrate") as Double).toInt())
+                .publisherAudioFallbackEnabled(this.props?.get("publisherAudioFallback") as Boolean)
+                .subscriberAudioFallbackEnabled(this.props?.get("subscriberAudioFallback") as Boolean)
                 .name(this.props?.get("name") as String)
                 .frameRate(
                     Publisher.CameraCaptureFrameRate.valueOf(
@@ -342,6 +353,7 @@ class OTRNPublisher : FrameLayout, PublisherListener,
         publisher?.setVideoListener(this)
         publisher?.setVideoStatsListener(this)
         publisher?.setRtcStatsReportListener(this)
+        publisher?.setMediaLinkStatsListener(this)
 
         // Move this to streamcreated? Can we get the publisherID there? or streamID is enough
         sharedState.getPublishers()
@@ -436,14 +448,7 @@ class OTRNPublisher : FrameLayout, PublisherListener,
 
         val statsArray: WritableArray = Arguments.createArray()
         for (stat in stats!!) {
-            val audioStats: WritableMap = Arguments.createMap()
-            audioStats.putString("connectionId", stat.connectionId)
-            audioStats.putString("subscriberId", stat.subscriberId)
-            audioStats.putDouble("audioPacketsLost", stat.audioPacketsLost.toDouble())
-            audioStats.putDouble("audioPacketsSent", stat.audioPacketsSent.toDouble())
-            audioStats.putDouble("audioBytesSent", stat.audioBytesSent.toDouble())
-            audioStats.putDouble("timestamp", stat.startTime) // matches iOS key and TS spec
-            statsArray.pushMap(audioStats)
+            statsArray.pushMap(stat.toWritableMap())
         }
         val serializedStats = statsArray.toString()
         val payload =
@@ -468,14 +473,7 @@ class OTRNPublisher : FrameLayout, PublisherListener,
         if (publisherId.isNotEmpty()) {
             val statsArrayMap: WritableArray = Arguments.createArray()
             for (stat in stats!!) {
-                val audioStats: WritableMap = Arguments.createMap()
-                audioStats.putString("connectionId", stat.connectionId)
-                audioStats.putString("subscriberId", stat.subscriberId)
-                audioStats.putDouble("videoPacketsLost", stat.videoPacketsLost.toDouble())
-                audioStats.putDouble("videoBytesSent", stat.videoBytesSent.toDouble())
-                audioStats.putDouble("videoPacketsSent", stat.videoPacketsSent.toDouble())
-                audioStats.putDouble("timestamp", stat.startTime) // matches iOS key and TS spec
-                statsArrayMap.pushMap(audioStats)
+                statsArrayMap.pushMap(stat.toWritableMap())
             }
             val serializedStats = statsArrayMap.toString()
             val payload =
@@ -506,6 +504,45 @@ class OTRNPublisher : FrameLayout, PublisherListener,
 
     override fun onVideoDisableWarningLifted(publisher: PublisherKit?) {
         emitOpenTokEvent("onVideoDisableWarningLifted", Arguments.createMap())
+    }
+
+    override fun onVideoQualityChanged(
+        publisher: PublisherKit?,
+        stats: PublisherKit.PublisherVideoStats,
+        reason: String?
+    ) {
+        val payload = Arguments.createMap().apply {
+            putString("reason", reason.toPublisherVideoQualityChangedReasonString())
+            putString("jsonStats", stats.toWritableMap().toString())
+        }
+        emitOpenTokEvent("onVideoQualityChanged", payload)
+    }
+
+    override fun onMediaLinkStats(
+        publisher: PublisherKit?,
+        stats: Array<out PublisherKit.PublisherMediaLinkStats>
+    ) {
+        if (!emitMediaLinkStats) return
+        val statsArray: WritableArray = Arguments.createArray()
+        for (stat in stats) {
+            statsArray.pushMap(stat.toWritableMap())
+        }
+        val payload = Arguments.createMap().apply {
+            putString("jsonStats", statsArray.toString())
+        }
+        emitOpenTokEvent("onMediaLinkStats", payload)
+    }
+
+    override fun onNetworkConditionChanged(
+        publisher: PublisherKit?,
+        stats: PublisherKit.PublisherMediaLinkStats,
+        reason: String?
+    ) {
+        val payload = Arguments.createMap().apply {
+            putString("reason", reason.toNetworkConditionChangedReasonString())
+            putString("jsonStats", stats.toWritableMap().toString())
+        }
+        emitOpenTokEvent("onNetworkConditionChanged", payload)
     }
 
     private fun getPreferredVideoCodecs(): PublisherKit.PreferredVideoCodecs? {
@@ -549,6 +586,7 @@ class OTRNPublisher : FrameLayout, PublisherListener,
                 pub.setMuteListener(null)
                 pub.setVideoListener(null)
                 pub.setVideoStatsListener(null)
+                pub.setMediaLinkStatsListener(null)
                 pub.setRtcStatsReportListener(null)
             }
             runCatching { removeAllViews() }

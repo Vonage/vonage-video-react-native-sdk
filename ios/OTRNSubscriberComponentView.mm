@@ -94,6 +94,7 @@ using namespace facebook::react;
     BOOL _emitAudioLevel;
     BOOL _emitAudioNetworkStats;
     BOOL _emitVideoNetworkStats;
+    BOOL _emitMediaLinkStats;
 }
 
 + (ComponentDescriptorProvider)componentDescriptorProvider {
@@ -177,6 +178,7 @@ using namespace facebook::react;
     _emitAudioLevel = newViewProps.emitAudioLevel;
     _emitAudioNetworkStats = newViewProps.emitAudioNetworkStats;
     _emitVideoNetworkStats = newViewProps.emitVideoNetworkStats;
+    _emitMediaLinkStats = newViewProps.emitMediaLinkStats;
 
     [super updateProps:props oldProps:oldProps];
 }
@@ -430,6 +432,54 @@ using namespace facebook::react;
             .isFinal = isFinal
         };
         eventEmitter->onCaptionReceived(std::move(payload));
+    }
+}
+- (void)handleVideoQualityChanged:(NSDictionary *)eventData {
+    NSDictionary *streamDict = eventData[@"stream"];
+
+    auto eventEmitter = [self getEventEmitter];
+    if (eventEmitter) {
+        OTRNSubscriberEventEmitter::OnVideoQualityChanged payload{
+            .stream = makeStreamStruct<
+                OTRNSubscriberEventEmitter::OnVideoQualityChangedStream,
+                OTRNSubscriberEventEmitter::OnVideoQualityChangedStreamConnection
+            >(streamDict),
+            .reason = SafeStdStringFromValue(eventData[@"reason"]),
+            .jsonStats = SafeStdStringFromValue(eventData[@"jsonStats"])
+        };
+        eventEmitter->onVideoQualityChanged(std::move(payload));
+    }
+}
+- (void)handleMediaLinkStats:(NSDictionary *)eventData {
+    if (!_emitMediaLinkStats) { return; }
+    NSDictionary *streamDict = eventData[@"stream"];
+
+    auto eventEmitter = [self getEventEmitter];
+    if (eventEmitter) {
+        OTRNSubscriberEventEmitter::OnMediaLinkStats payload{
+            .stream = makeStreamStruct<
+                OTRNSubscriberEventEmitter::OnMediaLinkStatsStream,
+                OTRNSubscriberEventEmitter::OnMediaLinkStatsStreamConnection
+            >(streamDict),
+            .jsonStats = SafeStdStringFromValue(eventData[@"jsonStats"])
+        };
+        eventEmitter->onMediaLinkStats(std::move(payload));
+    }
+}
+- (void)handleNetworkConditionChanged:(NSDictionary *)eventData {
+    NSDictionary *streamDict = eventData[@"stream"];
+
+    auto eventEmitter = [self getEventEmitter];
+    if (eventEmitter) {
+        OTRNSubscriberEventEmitter::OnNetworkConditionChanged payload{
+            .stream = makeStreamStruct<
+                OTRNSubscriberEventEmitter::OnNetworkConditionChangedStream,
+                OTRNSubscriberEventEmitter::OnNetworkConditionChangedStreamConnection
+            >(streamDict),
+            .reason = SafeStdStringFromValue(eventData[@"reason"]),
+            .jsonStats = SafeStdStringFromValue(eventData[@"jsonStats"])
+        };
+        eventEmitter->onNetworkConditionChanged(std::move(payload));
     }
 }
 @end

@@ -6,55 +6,10 @@
  * the optional parsed stats convenience layer added by the JS wrappers.
  */
 
-/**
- * Utility to parse and enrich native event payloads with parsed stats.
- * Mimics the behavior in OTSubscriberView.js and OTPublisher.js
- */
-const withParsedJsonStats = (nativeEvent) => {
-  if (!nativeEvent || typeof nativeEvent !== 'object') {
-    return nativeEvent;
-  }
-
-  const { jsonStats } = nativeEvent;
-
-  if (typeof jsonStats !== 'string' || jsonStats.length === 0) {
-    return nativeEvent;
-  }
-
-  try {
-    return {
-      ...nativeEvent,
-      stats: JSON.parse(jsonStats),
-    };
-  } catch {
-    return nativeEvent;
-  }
-};
-
-const getParsedStatsPayload = (nativeEvent) => {
-  if (!nativeEvent || typeof nativeEvent !== 'object') {
-    return nativeEvent;
-  }
-
-  const parseStatsString = (rawStats) => {
-    if (typeof rawStats !== 'string' || rawStats.length === 0) {
-      return undefined;
-    }
-
-    try {
-      return JSON.parse(rawStats);
-    } catch {
-      return undefined;
-    }
-  };
-
-  const parsedJsonStats = parseStatsString(nativeEvent.jsonStats);
-  if (parsedJsonStats !== undefined) {
-    return parsedJsonStats;
-  }
-
-  return nativeEvent.jsonStats ?? nativeEvent;
-};
+import {
+  getParsedStatsPayload,
+  withParsedJsonStats,
+} from '../helpers/OTStatsHelper';
 
 describe('Stats Payload Parsing (Cross-Platform Unification)', () => {
   describe('withParsedJsonStats - Subscriber/RTC events', () => {

@@ -643,6 +643,52 @@ private class SubscriberNetworkStatsDelegateHandler: NSObject,
             impl.strictUIViewContainer?.handleAudioNetworkStats(subscriberInfo)
         }
     }
+
+    func subscriber(
+        _ subscriber: OTSubscriberKit,
+        videoQualityChanged stats: OTSubscriberKitVideoNetworkStats,
+        reason: OTSubscriberVideoEventReason
+    ) {
+        impl?.strictUIViewContainer?.handleVideoQualityChanged(
+            makeEventData(
+                stats: EventUtils.prepareSubscriberVideoNetworkStatsEventData(stats),
+                reason: Utils.convertSubscriberVideoQualityChangedReason(reason)
+            )
+        )
+    }
+
+    func subscriber(
+        _ subscriber: OTSubscriberKit,
+        mediaLinkStatsUpdated mediaLinkStats: OTSubscriberKitMediaLinkStats
+    ) {
+        impl?.strictUIViewContainer?.handleMediaLinkStats(
+            makeEventData(stats: EventUtils.prepareSubscriberMediaLinkStats(mediaLinkStats))
+        )
+    }
+
+    func subscriber(
+        _ subscriber: OTSubscriberKit,
+        networkConditionChanged mediaLinkStats: OTSubscriberKitMediaLinkStats,
+        reason: OTNetworkReason
+    ) {
+        impl?.strictUIViewContainer?.handleNetworkConditionChanged(
+            makeEventData(
+                stats: EventUtils.prepareSubscriberMediaLinkStats(mediaLinkStats),
+                reason: Utils.convertNetworkConditionChangedReason(reason)
+            )
+        )
+    }
+
+    private func makeEventData(stats: Any, reason: String? = nil) -> [String: Any] {
+        var eventData: [String: Any] = [
+            "stream": getCachedStreamData() ?? NSNull(),
+            "jsonStats": EventUtils.jsonString(stats),
+        ]
+        if let reason = reason {
+            eventData["reason"] = reason
+        }
+        return eventData
+    }
 }
 
 private class SubscriberCaptionsDelegateHandler: NSObject,

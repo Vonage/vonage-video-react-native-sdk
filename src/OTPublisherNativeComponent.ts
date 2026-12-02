@@ -46,6 +46,20 @@ export type PublisherRTCStatsReportEvent = {
   jsonStats: string; // JSON string containing all event data
 };
 
+export type PublisherMediaLinkStatsEvent = {
+  jsonStats: string; // JSON array of PublisherMediaLinkStats
+};
+
+export type PublisherNetworkConditionChangedEvent = {
+  reason: string;
+  jsonStats: string; // JSON object PublisherMediaLinkStats
+};
+
+export type PublisherVideoQualityChangedEvent = {
+  reason: string;
+  jsonStats: string; // JSON object PublisherVideoNetworkStats
+};
+
 export interface NativeProps extends ViewProps {
   sessionId: string;
   publisherId: string;
@@ -77,19 +91,23 @@ export interface NativeProps extends ViewProps {
   emitAudioLevel?: boolean;
   emitAudioNetworkStats?: boolean;
   emitVideoNetworkStats?: boolean;
+  emitMediaLinkStats?: boolean;
 
   onError?: CodegenTypes.BubblingEventHandler<ErrorEvent> | null;
   onStreamCreated?: CodegenTypes.BubblingEventHandler<StreamEvent> | null;
   onStreamDestroyed?: CodegenTypes.BubblingEventHandler<StreamEvent> | null;
   onAudioLevel?: CodegenTypes.BubblingEventHandler<AudioLevelEvent> | null;
   onAudioNetworkStats?: CodegenTypes.BubblingEventHandler<AudioNetworkStatsEvent> | null;
+  onMediaLinkStats?: CodegenTypes.BubblingEventHandler<PublisherMediaLinkStatsEvent> | null;
   onMuteForced?: CodegenTypes.BubblingEventHandler<EmptyEvent> | null;
+  onNetworkConditionChanged?: CodegenTypes.BubblingEventHandler<PublisherNetworkConditionChangedEvent> | null;
   onRtcStatsReport?: CodegenTypes.BubblingEventHandler<PublisherRTCStatsReportEvent> | null;
   onVideoDisabled?: CodegenTypes.BubblingEventHandler<PublisherVideoStateEvent> | null;
   onVideoDisableWarning?: CodegenTypes.BubblingEventHandler<EmptyEvent> | null;
   onVideoDisableWarningLifted?: CodegenTypes.BubblingEventHandler<EmptyEvent> | null;
   onVideoEnabled?: CodegenTypes.BubblingEventHandler<PublisherVideoStateEvent> | null;
   onVideoNetworkStats?: CodegenTypes.BubblingEventHandler<PublisherVideoNetworkStatsEvent> | null;
+  onVideoQualityChanged?: CodegenTypes.BubblingEventHandler<PublisherVideoQualityChangedEvent> | null;
 }
 
 export default codegenNativeComponent<NativeProps>(

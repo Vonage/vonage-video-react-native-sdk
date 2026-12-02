@@ -12,4 +12,7 @@
 - (void)handleVideoDisableWarningLifted;
 - (void)handleVideoEnabled:(NSDictionary *)eventData;
 - (void)handleVideoDisabled:(NSDictionary *)eventData;
+- (void)handleVideoQualityChanged:(NSDictionary *)eventData;
+- (void)handleMediaLinkStats:(NSString *)jsonString;
+- (void)handleNetworkConditionChanged:(NSDictionary *)eventData;
 @end

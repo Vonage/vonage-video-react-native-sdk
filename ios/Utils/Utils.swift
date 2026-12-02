@@ -108,6 +108,130 @@ class Utils {
             return "Unknown"
         }
     }
+    static func convertNetworkCondition(_ condition: OTNetworkCondition)
+        -> String
+    {
+        switch condition {
+        case .critical:
+            return "critical"
+        case .warning:
+            return "warning"
+        case .fair:
+            return "fair"
+        case .good:
+            return "good"
+        case .excellent:
+            return "excellent"
+        default:
+            return "unknown"
+        }
+    }
+    static func convertNetworkConditionReason(_ reason: OTNetworkReason)
+        -> String
+    {
+        switch reason {
+        case .none:
+            return "none"
+        case .bandwidth:
+            return "bandwidth"
+        case .packetLoss:
+            return "packetLoss"
+        case .noSubscribers:
+            return "noSubscribers"
+        case .downstreamConstraint:
+            return "downstreamConstraint"
+        default:
+            return "unknown"
+        }
+    }
+    static func convertQualityLimitationReason(
+        _ reason: OTPublisherVideoEventReason
+    ) -> String {
+        switch reason {
+        case .qualityDegradationBandwidth:
+            return "bandwidth"
+        case .qualityDegradationCPU:
+            return "cpu"
+        case .qualityDegradationOther:
+            return "other"
+        default:
+            return "none"
+        }
+    }
+    static func convertQualityRestriction(_ restriction: OTQualityRestriction)
+        -> String
+    {
+        switch restriction {
+        case .none:
+            return "none"
+        case .spatial:
+            return "spatial"
+        case .temporal:
+            return "temporal"
+        case .spatialAndTemporal:
+            return "spatialAndTemporal"
+        default:
+            return "unknown"
+        }
+    }
+    static func convertNetworkDegradationSource(
+        _ source: OTNetworkDegradationSource
+    ) -> String {
+        switch source {
+        case .none:
+            return "none"
+        case .local:
+            return "local"
+        case .remote:
+            return "remote"
+        default:
+            return "bothOrUnclear"
+        }
+    }
+    static func convertNetworkConditionChangedReason(
+        _ reason: OTNetworkReason
+    ) -> String {
+        switch reason {
+        case .networkConditionChange:
+            return "networkConditionChange"
+        default:
+            return convertNetworkConditionReason(reason)
+        }
+    }
+    static func convertPublisherVideoQualityChangedReason(
+        _ reason: OTPublisherVideoEventReason
+    ) -> String {
+        switch reason {
+        case .qualityDegradationBandwidth:
+            return "bandwidth"
+        case .qualityDegradationCPU:
+            return "cpu"
+        case .qualityDegradationOther:
+            return "other"
+        case .codecChange:
+            return "codecChange"
+        case .resolutionChange:
+            return "resolutionChange"
+        default:
+            return "none"
+        }
+    }
+    static func convertSubscriberVideoQualityChangedReason(
+        _ reason: OTSubscriberVideoEventReason
+    ) -> String {
+        switch reason {
+        case .videoInterruption:
+            return "videoInterruption"
+        case .codecChange:
+            return "codecChange"
+        case .resolutionChange:
+            return "resolutionChange"
+        case .senderQualityRestriction:
+            return "senderQualityRestriction"
+        default:
+            return "none"
+        }
+    }
 
     static func sanitizeIncludeServer(_ value: Any)
         -> OTSessionICEIncludeServers

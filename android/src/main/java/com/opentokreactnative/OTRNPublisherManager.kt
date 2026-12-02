@@ -206,6 +206,11 @@ class OTRNPublisherManager(context: ReactApplicationContext) :
         view.setEmitVideoNetworkStats(value)
     }
 
+    @ReactProp(name = "emitMediaLinkStats")
+    override public fun setEmitMediaLinkStats(view: OTRNPublisher, value: Boolean) {
+        view.setEmitMediaLinkStats(value)
+    }
+
     companion object {
         const val REACT_CLASS = "OTRNPublisher"
     }

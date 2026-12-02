@@ -165,12 +165,15 @@ describe('Preservation: Existing Instance Methods and Lifecycle Unchanged', () =
       'error',
       'audioLevel',
       'audioNetworkStats',
+      'mediaLinkStats',
+      'networkConditionChanged',
       'rtcStatsReport',
       'videoDisabled',
       'videoDisableWarning',
       'videoDisableWarningLifted',
       'videoEnabled',
       'videoNetworkStats',
+      'videoQualityChanged',
     ])('should register %s event handler from props', (eventName) => {
       const handler = jest.fn();
       const eventHandlers = { [eventName]: handler };

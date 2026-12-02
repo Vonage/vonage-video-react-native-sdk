@@ -52,6 +52,8 @@ export interface PublisherEvents {
   audioNetworkStats: number;
   error: number;
   forceMute: number;
+  mediaLinkStats: number;
+  networkConditionChanged: number;
   rtcStatsReport: number;
   streamCreated: number;
   streamDestroyed: number;
@@ -60,6 +62,7 @@ export interface PublisherEvents {
   videoDisableWarningLifted: number;
   videoEnabled: number;
   videoNetworkStats: number;
+  videoQualityChanged: number;
 }
 
 export interface SubscriberEvents {
@@ -67,6 +70,8 @@ export interface SubscriberEvents {
   audioNetworkStats: number;
   captionReceived: number;
   error: number;
+  mediaLinkStats: number;
+  networkConditionChanged: number;
   reconnected: number;
   subscriberConnected: number;
   subscriberDisconnected: number;
@@ -77,6 +82,7 @@ export interface SubscriberEvents {
   videoDisableWarningLifted: number;
   videoEnabled: number;
   videoNetworkStats: number;
+  videoQualityChanged: number;
 }
 
 export interface PublisherProperties {

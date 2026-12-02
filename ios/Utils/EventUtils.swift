@@ -75,19 +75,76 @@ class EventUtils {
         return statsArray;
     }
 
-    static func preparePublisherVideoNetworkStats(_ videoStats: [OTPublisherKitVideoNetworkStats]) -> [Dictionary<String, Any>] {
-        var statsArray:[Dictionary<String, Any>] = [];
-        for value in videoStats {
-            var stats: Dictionary<String, Any> = [:];
-            stats["connectionId"] = value.connectionId;
-            stats["subscriberId"] = value.subscriberId;
-            stats["videoPacketsLost"] = value.videoPacketsLost;
-            stats["videoBytesSent"] = value.videoBytesSent;
-            stats["videoPacketsSent"] = value.videoPacketsSent;
-            stats["timestamp"] = value.timestamp;
-            statsArray.append(stats);
+    static func prepareTransportStats(_ transport: OTTransportStats) -> Dictionary<String, Any> {
+        var transportStats: Dictionary<String, Any> = [:];
+        transportStats["connectionEstimatedBandwidth"] = transport.connectionEstimatedBandwidth;
+        transportStats["networkCondition"] = Utils.convertNetworkCondition(transport.networkCondition);
+        transportStats["networkConditionReason"] = Utils.convertNetworkConditionReason(transport.networkConditionReason);
+        return transportStats;
+    }
+
+    static func preparePublisherVideoLayerStats(_ layer: OTPublisherKitVideoLayerStats) -> Dictionary<String, Any> {
+        var layerStats: Dictionary<String, Any> = [:];
+        layerStats["width"] = layer.width;
+        layerStats["height"] = layer.height;
+        layerStats["encodedFrameRate"] = layer.encodedFrameRate.isFinite ? layer.encodedFrameRate : 0;
+        layerStats["bitrate"] = layer.bitrate;
+        layerStats["totalBitrate"] = layer.totalBitrate;
+        layerStats["qualityLimitationReason"] = Utils.convertQualityLimitationReason(layer.qualityLimitationReason);
+        if let scalabilityMode = layer.scalabilityMode {
+            layerStats["scalabilityMode"] = scalabilityMode;
         }
-        return statsArray;
+        if let codec = layer.codec {
+            layerStats["codec"] = codec;
+        }
+        return layerStats;
+    }
+
+    // Stats dictionaries only hold strings, finite numbers and nested containers, so serialization
+    // can't fail unless the SDK has a bug. Crash at the caller's location instead of dropping the event.
+    static func jsonString(_ value: Any, file: StaticString = #fileID, line: UInt = #line) -> String {
+        do {
+            let data = try JSONSerialization.data(withJSONObject: value);
+            return String(decoding: data, as: UTF8.self);
+        } catch {
+            fatalError("Event stats JSON serialization failed: \(error)", file: file, line: line);
+        }
+    }
+
+    static func preparePublisherVideoNetworkStatsItem(_ value: OTPublisherKitVideoNetworkStats) -> Dictionary<String, Any> {
+        var stats: Dictionary<String, Any> = [:];
+        stats["connectionId"] = value.connectionId;
+        stats["subscriberId"] = value.subscriberId;
+        stats["videoPacketsLost"] = value.videoPacketsLost;
+        stats["videoBytesSent"] = value.videoBytesSent;
+        stats["videoPacketsSent"] = value.videoPacketsSent;
+        stats["timestamp"] = value.timestamp;
+        stats["startTime"] = value.startTime;
+        stats["videoLayers"] = value.videoLayers.map { preparePublisherVideoLayerStats($0) };
+        if let transport = value.transport {
+            stats["transport"] = prepareTransportStats(transport);
+        }
+        return stats;
+    }
+
+    static func preparePublisherVideoNetworkStats(_ videoStats: [OTPublisherKitVideoNetworkStats]) -> [Dictionary<String, Any>] {
+        return videoStats.map { preparePublisherVideoNetworkStatsItem($0) };
+    }
+
+    static func preparePublisherMediaLinkStats(_ value: OTPublisherKitMediaLinkStats) -> Dictionary<String, Any> {
+        var stats: Dictionary<String, Any> = [:];
+        stats["connectionId"] = value.connectionId;
+        stats["subscriberId"] = value.subscriberId;
+        stats["transport"] = prepareTransportStats(value.transport);
+        return stats;
+    }
+
+    static func prepareSubscriberMediaLinkStats(_ value: OTSubscriberKitMediaLinkStats) -> Dictionary<String, Any> {
+        var stats: Dictionary<String, Any> = [:];
+        stats["transport"] = prepareTransportStats(value.transport);
+        stats["remotePublisherTransport"] = prepareTransportStats(value.remotePublisherTransport);
+        stats["networkDegradationSource"] = Utils.convertNetworkDegradationSource(value.networkDegradationSource);
+        return stats;
     }
 
     static func preparePublisherAudioNetworkStats(_ audioStats: [OTPublisherKitAudioNetworkStats]) -> [Dictionary<String, Any>] {
@@ -100,6 +157,10 @@ class EventUtils {
             stats["audioPacketsSent"] = value.audioPacketsSent;
             stats["audioBytesSent"] = value.audioBytesSent;
             stats["timestamp"] = value.timestamp;
+            stats["startTime"] = value.startTime;
+            if let transport = value.transport {
+                stats["transport"] = prepareTransportStats(transport);
+            }
             statsArray.append(stats);
         }
         return statsArray;
@@ -121,6 +182,20 @@ class EventUtils {
         if let senderStats = videoStats.senderStats {
             videoStatsEventData["senderStats"] = prepareJSSenderStatsEventData(senderStats);
         }
+        videoStatsEventData["width"] = videoStats.width;
+        videoStatsEventData["height"] = videoStats.height;
+        videoStatsEventData["decodedFrameRate"] = videoStats.decodedFrameRate.isFinite ? videoStats.decodedFrameRate : 0;
+        videoStatsEventData["bitrate"] = videoStats.bitrate;
+        videoStatsEventData["totalBitrate"] = videoStats.totalBitrate;
+        videoStatsEventData["pauseCount"] = videoStats.pauseCount;
+        videoStatsEventData["totalPausesDuration"] = videoStats.totalPausesDuration;
+        videoStatsEventData["freezeCount"] = videoStats.freezeCount;
+        videoStatsEventData["totalFreezesDuration"] = videoStats.totalFreezesDuration;
+        if let codec = videoStats.codec {
+            videoStatsEventData["codec"] = codec;
+        }
+        videoStatsEventData["senderQualityRestriction"] = Utils.convertQualityRestriction(videoStats.senderQualityRestriction);
+        videoStatsEventData["remotePublisherQualityRestriction"] = Utils.convertQualityRestriction(videoStats.remotePublisherQualityRestriction);
 
         return videoStatsEventData;
     }
