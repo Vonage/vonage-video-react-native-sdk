@@ -1,0 +1,16 @@
+.github/actions/npm-package/action.yml
+  h_2dd6c0fa170a63 29-32,59-62,83
+.github/workflows/publish-all.yml
+  h_2dd6c0fa170a63 30,79,113-115,133,168,186
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "e8db88a725815bebe54550d9e04a5d4065aa241f",
+  "prompts": {},
+  "humans": {
+    "h_2dd6c0fa170a63": {
+      "author": "Jose Antonio Olivera Ortega <joseantonio.oliveraortega@vonage.com>"
+    }
+  }
+}
