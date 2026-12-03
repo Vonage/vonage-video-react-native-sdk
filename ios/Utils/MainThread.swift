@@ -15,8 +15,10 @@ enum MainThread {
         }
     }
 
-    /// Hands non-Sendable SDK objects received in a callback to the main actor.
-    /// The caller must not use them after this call; only `body` does.
+    /// Borrows non-Sendable SDK callback values on the main actor. OpenTok owns
+    /// these objects and may continue using them; this helper neither stores nor
+    /// exposes them beyond `body`. Call sites must revalidate object identity
+    /// after the hop because a React Native view may have been recycled first.
     static func run<A>(_ a: A, _ body: @escaping @MainActor (A) -> Void) {
         let pending = UncheckedSendable((a, body))
         run { pending.value.1(pending.value.0) }

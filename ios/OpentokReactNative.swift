@@ -82,13 +82,15 @@ import React
             return
         }
 
+        // Install completion before invoking the SDK. A delegate callback may be
+        // delivered synchronously or reentrantly on the configured main queue.
+        OTRN.sharedState.sessionConnectCallbacks[sessionId] = { _ in
+            resolve(nil)
+        }
         session.connect(withToken: token, error: &error)
         if let err = error {
+            OTRN.sharedState.sessionConnectCallbacks.removeValue(forKey: sessionId)
             reject("ERROR", err.localizedDescription, err)
-        } else {
-            OTRN.sharedState.sessionConnectCallbacks[sessionId] = { _ in
-                resolve(nil)
-            }
         }
     }
 
@@ -106,14 +108,14 @@ import React
             return
         }
 
+        // Register first for the same reentrancy reason as connect().
+        OTRN.sharedState.sessionDisconnectCallbacks[sessionId] = { _ in
+            resolve(nil)
+        }
         session.disconnect(&error)
         if let err = error {
+            OTRN.sharedState.sessionDisconnectCallbacks.removeValue(forKey: sessionId)
             reject("ERROR", err.localizedDescription, err)
-        } else {
-            // Store resolve callback to be called after session fully disconnects
-            OTRN.sharedState.sessionDisconnectCallbacks[sessionId] = { _ in
-                resolve(nil)
-            }
         }
     }
 
@@ -221,22 +223,13 @@ import React
     }
 
     @objc public func publish(_ sessionId: String, publisherId: String) {
-        var error: OTError?
-
-        guard let publisher = OTRN.sharedState.publishers[publisherId] else {
-            return
-        }
-
-        guard let session = OTRN.sharedState.sessions[sessionId] else {
-            return
-        }
-
-        session.publish(publisher, error: &error)
-        // Handle error if needed
+        OTRN.sharedState.requestPublish(sessionId: sessionId, publisherId: publisherId)
     }
 
     @objc public func unpublish(_ sessionId: String, publisherId: String) {
         var error: OTError?
+
+        OTRN.sharedState.cancelPendingPublish(publisherId: publisherId)
 
         guard let publisher = OTRN.sharedState.publishers[publisherId] else {
             return
@@ -416,34 +409,39 @@ import React
         publisher.audioTransformers = nativeTransformers
     }
 
-    @objc public func setVideoTransformers(_ sessionId: String, publisherId: String, transformers: NSArray) -> Void {
+    @objc public func setVideoTransformers(
+        _ sessionId: String,
+        publisherId: String,
+        transformers: NSArray,
+        resolve: @escaping RCTPromiseResolveBlock,
+        reject: @escaping RCTPromiseRejectBlock
+    ) -> Void {
         guard let publisher = OTRN.sharedState.publishers[publisherId] else {
-            print("ERROR: Could not find publisher with ID \(publisherId)")
+            reject("OT_INVALID_STATE", "Publisher not found.", nil)
             return
         }
-        // Optionally use sessionId for session-specific logic
         var nativeTransformers: [OTVideoTransformer] = []
 
-        for case let transformer as [String: Any] in transformers {
-            guard let transformerName = transformer["name"] as? String else {
-                print("ERROR: Invalid transformer format. Each transformer must have a 'name' key")
+        for item in transformers {
+            guard let transformer = item as? [String: Any],
+                  let transformerName = transformer["name"] as? String else {
+                reject("OT_VIDEO_FILTER_ERROR", "Each video transformer must have a name.", nil)
                 return
             }
-
-            let transformerProperties = transformer["properties"] as? String ?? ""
-
+            let transformerProperties = transformer["properties"] as? String ?? "{}"
             guard let nativeTransformer = OTVideoTransformer(
                 name: transformerName,
                 properties: transformerProperties
             ) else {
-                print("ERROR: Failed to create video transformer with name: \(transformerName)")
+                reject("OT_VIDEO_FILTER_ERROR", "Failed to create video transformer: \(transformerName)", nil)
                 return
             }
-
             nativeTransformers.append(nativeTransformer)
         }
 
+        // Keep the existing pipeline when any transformer could not be created.
         publisher.videoTransformers = nativeTransformers
+        resolve(nil)
     }
 }
 
@@ -474,8 +472,13 @@ private final class SessionDelegateHandler: NSObject, OTSessionDelegate {
         super.init()
     }
 
+    private func isCurrent(_ session: OTSession) -> Bool {
+        OTRN.sharedState.sessions[session.sessionId] === session
+    }
+
     nonisolated func sessionDidConnect(_ session: OTSession) {
         MainThread.run(session) { [self] session in
+            guard isCurrent(session) else { return }
             // Preserve the connected event even if the SDK has not populated the
             // connection yet; this has been observed intermittently on connect.
             if let connection = session.connection {
@@ -494,6 +497,7 @@ private final class SessionDelegateHandler: NSObject, OTSessionDelegate {
 
     nonisolated func session(_ session: OTSession, didFailWithError error: OTError) {
         MainThread.run(session, error) { [self] session, error in
+            guard isCurrent(session) else { return }
             var errorInfo: [String: Any] = EventUtils.prepareJSErrorEventData(error)
             errorInfo["sessionId"] = session.sessionId
             impl?.ot?.emit(onSessionError: errorInfo)
@@ -501,7 +505,8 @@ private final class SessionDelegateHandler: NSObject, OTSessionDelegate {
     }
 
     nonisolated func session(_ session: OTSession, streamCreated stream: OTStream) {
-        MainThread.run(stream) { [self] stream in
+        MainThread.run(session, stream) { [self] session, stream in
+            guard isCurrent(session) else { return }
             OTRN.sharedState.subscriberStreams.updateValue(stream, forKey: stream.streamId)
             let streamInfo: [String: Any] = EventUtils.prepareJSStreamEventData(stream)
             impl?.ot?.emit(onStreamCreated: streamInfo)
@@ -511,6 +516,7 @@ private final class SessionDelegateHandler: NSObject, OTSessionDelegate {
 
     nonisolated func session(_ session: OTSession, streamDestroyed stream: OTStream) {
         MainThread.run(session, stream) { [self] session, stream in
+            guard isCurrent(session) else { return }
             let streamInfo: [String: Any] = EventUtils.prepareJSStreamEventData(
                 stream)
             // Release the KVO stream observers registered in session(_:streamCreated:)
@@ -524,6 +530,7 @@ private final class SessionDelegateHandler: NSObject, OTSessionDelegate {
 
     nonisolated func sessionDidDisconnect(_ session: OTSession) {
         MainThread.run(session) { [self] session in
+            guard isCurrent(session) else { return }
             let sessionInfo = EventUtils.prepareJSSessionEventData(session);
             // Multi-session: resolve promise callback if present
             if let callback = OTRN.sharedState.sessionDisconnectCallbacks[session.sessionId] {
@@ -543,6 +550,7 @@ private final class SessionDelegateHandler: NSObject, OTSessionDelegate {
         _ session: OTSession, connectionCreated connection: OTConnection
     ) {
         MainThread.run(session, connection) { [self] session, connection in
+            guard isCurrent(session) else { return }
             OTRN.sharedState.connections.updateValue(
                 connection, forKey: connection.connectionId)
             var connectionInfo = EventUtils.prepareJSConnectionEventData(connection)
@@ -555,6 +563,7 @@ private final class SessionDelegateHandler: NSObject, OTSessionDelegate {
         _ session: OTSession, connectionDestroyed connection: OTConnection
     ) {
         MainThread.run(session, connection) { [self] session, connection in
+            guard isCurrent(session) else { return }
             OTRN.sharedState.connections.removeValue(
                 forKey: connection.connectionId)
             var connectionInfo = EventUtils.prepareJSConnectionEventData(connection)
@@ -564,6 +573,7 @@ private final class SessionDelegateHandler: NSObject, OTSessionDelegate {
     }
     nonisolated func session(_ session: OTSession, receivedSignalType type: String?, from connection: OTConnection?, with string: String?) {
         MainThread.run(session, connection) { [self] session, connection in
+            guard isCurrent(session) else { return }
             var signalData: Dictionary<String, Any> = [:];
             signalData["type"] = type;
             signalData["data"] = string;
@@ -574,6 +584,7 @@ private final class SessionDelegateHandler: NSObject, OTSessionDelegate {
     }
     nonisolated func session(_ session: OTSession, muteForced: OTMuteForcedInfo) {
         MainThread.run(session, muteForced) { [self] session, muteForced in
+            guard isCurrent(session) else { return }
             var muteForcedInfo: [String: Any] = [:]
             muteForcedInfo["active"] = muteForced.active
             muteForcedInfo["sessionId"] = session.sessionId
@@ -585,6 +596,7 @@ private final class SessionDelegateHandler: NSObject, OTSessionDelegate {
         name: String?
     ) {
         MainThread.run(session) { [self] session in
+            guard isCurrent(session) else { return }
             let archiveInfo: [String: Any] = [
                 "archiveId": archiveId,
                 "name": name ?? "",
@@ -598,6 +610,7 @@ private final class SessionDelegateHandler: NSObject, OTSessionDelegate {
         _ session: OTSession, archiveStoppedWithId archiveId: String
     ) {
         MainThread.run(session) { [self] session in
+            guard isCurrent(session) else { return }
             let archiveInfo: [String: Any] = [
                 "archiveId": archiveId,
                 "name": "",  // Name is not available in stop event
@@ -608,6 +621,7 @@ private final class SessionDelegateHandler: NSObject, OTSessionDelegate {
     }
     nonisolated func sessionDidBeginReconnecting(_ session: OTSession) {
         MainThread.run(session) { [self] session in
+            guard isCurrent(session) else { return }
             let sessionInfo = EventUtils.prepareJSSessionEventData(session)
             impl?.ot?.emit(onSessionReconnecting: sessionInfo)
         }
@@ -615,6 +629,7 @@ private final class SessionDelegateHandler: NSObject, OTSessionDelegate {
 
     nonisolated func sessionDidReconnect(_ session: OTSession) {
         MainThread.run(session) { [self] session in
+            guard isCurrent(session) else { return }
             let sessionInfo = EventUtils.prepareJSSessionEventData(session)
             impl?.ot?.emit(onSessionReconnected: sessionInfo)
         }

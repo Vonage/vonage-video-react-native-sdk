@@ -185,6 +185,18 @@ import React
 
         OTRN.sharedState.registerPublisher(publisher, publisherId: publisherId)
     }
+
+    /// Delegate callbacks can already be queued when a Fabric view is recycled.
+    /// Only the publisher currently registered for this implementation may emit
+    /// events or mutate shared state.
+    fileprivate func isCurrentPublisher(_ publisher: OTPublisherKit) -> Bool {
+        guard let publisher = publisher as? OTPublisher,
+            let publisherId,
+            let current = OTRN.sharedState.publishers[publisherId]
+        else { return false }
+        return current === publisher
+    }
+
     @objc public func setSessionId(_ sessionId: String) {
         self.sessionId = sessionId
     }
@@ -487,6 +499,7 @@ private final class PublisherDelegateHandler: NSObject, OTPublisherKitDelegate {
 
     nonisolated func publisher(_ publisher: OTPublisherKit, streamCreated stream: OTStream) {
         MainThread.run(publisher, stream) { [self] publisher, stream in
+            guard let impl, impl.isCurrentPublisher(publisher) else { return }
             OTRN.sharedState.publisherStreams.updateValue(
                 stream,
                 forKey: stream.streamId
@@ -496,9 +509,7 @@ private final class PublisherDelegateHandler: NSObject, OTPublisherKitDelegate {
                 forKey: stream.streamId
             )
             let publisherId = Utils.getPublisherId(publisher as! OTPublisher)
-            if !publisherId.isEmpty,
-                let impl = impl
-            {
+            if !publisherId.isEmpty {
                 OTRN.sharedState.isPublishing[publisherId] = true
                 var streamInfo: [String: Any] = EventUtils.prepareJSStreamEventData(
                     stream
@@ -512,8 +523,9 @@ private final class PublisherDelegateHandler: NSObject, OTPublisherKitDelegate {
 
     nonisolated func publisher(_ publisher: OTPublisherKit, didFailWithError error: OTError) {
         MainThread.run(publisher, error) { [self] publisher, error in
+            guard let impl, impl.isCurrentPublisher(publisher) else { return }
             let publisherId = Utils.getPublisherId(publisher as! OTPublisher)
-            if !publisherId.isEmpty, let impl = impl {
+            if !publisherId.isEmpty {
                 let errorInfo: [String: Any] = EventUtils.prepareJSErrorEventData(
                     error
                 )
@@ -527,6 +539,7 @@ private final class PublisherDelegateHandler: NSObject, OTPublisherKitDelegate {
         streamDestroyed stream: OTStream
     ) {
         MainThread.run(publisher, stream) { [self] publisher, stream in
+            guard let impl, impl.isCurrentPublisher(publisher) else { return }
             OTRN.sharedState.streamObservers.removeValue(forKey: stream.streamId)
             OTRN.sharedState.publisherStreams.removeValue(forKey: stream.streamId)
             OTRN.sharedState.subscriberStreams.removeValue(forKey: stream.streamId)
@@ -539,15 +552,16 @@ private final class PublisherDelegateHandler: NSObject, OTPublisherKitDelegate {
                 streamInfo["publisherId"] = publisherId
                 OTRN.sharedState.publishers[publisherId] = nil
                 OTRN.sharedState.publishers.removeValue(forKey: publisherId)
-                impl?.strictUIViewContainer?.handleStreamDestroyed(streamInfo)
+                impl.strictUIViewContainer?.handleStreamDestroyed(streamInfo)
             }
         }
     }
 
     nonisolated func publisher(_ publisher: OTPublisherKit, muteForced: Bool) {
         MainThread.run(publisher) { [self] publisher in
+            guard let impl, impl.isCurrentPublisher(publisher) else { return }
             let publisherId = Utils.getPublisherId(publisher as! OTPublisher)
-            if !publisherId.isEmpty, let impl = impl {
+            if !publisherId.isEmpty {
                 impl.strictUIViewContainer?.handleMuteForced()
             }
         }
@@ -555,8 +569,9 @@ private final class PublisherDelegateHandler: NSObject, OTPublisherKitDelegate {
 
     nonisolated func publisherVideoDisableWarning(_ publisher: OTPublisherKit) {
         MainThread.run(publisher) { [self] publisher in
+            guard let impl, impl.isCurrentPublisher(publisher) else { return }
             let publisherId = Utils.getPublisherId(publisher as! OTPublisher)
-            if !publisherId.isEmpty, let impl = impl {
+            if !publisherId.isEmpty {
                 impl.strictUIViewContainer?.handleVideoDisableWarning()
             }
         }
@@ -564,8 +579,9 @@ private final class PublisherDelegateHandler: NSObject, OTPublisherKitDelegate {
 
     nonisolated func publisherVideoDisableWarningLifted(_ publisher: OTPublisherKit) {
         MainThread.run(publisher) { [self] publisher in
+            guard let impl, impl.isCurrentPublisher(publisher) else { return }
             let publisherId = Utils.getPublisherId(publisher as! OTPublisher)
-            if !publisherId.isEmpty, let impl = impl {
+            if !publisherId.isEmpty {
                 impl.strictUIViewContainer?.handleVideoDisableWarningLifted()
             }
         }
@@ -576,11 +592,12 @@ private final class PublisherDelegateHandler: NSObject, OTPublisherKitDelegate {
         reason: OTPublisherVideoEventReason
     ) {
         MainThread.run(publisher) { [self] publisher in
+            guard let impl, impl.isCurrentPublisher(publisher) else { return }
             var publisherInfo: [String: Any] = [:]
             publisherInfo["reason"] =
                 Utils.convertOTPublisherVideoEventReasonToString(reason)
             let publisherId = Utils.getPublisherId(publisher as! OTPublisher)
-            if !publisherId.isEmpty, let impl = impl {
+            if !publisherId.isEmpty {
                 impl.strictUIViewContainer?.handleVideoEnabled(publisherInfo)
             }
         }
@@ -590,11 +607,12 @@ private final class PublisherDelegateHandler: NSObject, OTPublisherKitDelegate {
         reason: OTPublisherVideoEventReason
     ) {
         MainThread.run(publisher) { [self] publisher in
+            guard let impl, impl.isCurrentPublisher(publisher) else { return }
             var publisherInfo: [String: Any] = [:]
             publisherInfo["reason"] =
                 Utils.convertOTPublisherVideoEventReasonToString(reason)
             let publisherId = Utils.getPublisherId(publisher as! OTPublisher)
-            if !publisherId.isEmpty, let impl = impl {
+            if !publisherId.isEmpty {
                 impl.strictUIViewContainer?
                     .handleVideoDisabled(publisherInfo)
             }
@@ -619,10 +637,9 @@ private final class PublisherAudioLevelDelegateHandler: NSObject,
         audioLevelUpdated audioLevel: Float
     ) {
         MainThread.run(publisher) { [self] publisher in
+            guard let impl, impl.isCurrentPublisher(publisher) else { return }
             let publisherId = Utils.getPublisherId(publisher as! OTPublisher)
-            if !publisherId.isEmpty,
-                let impl = impl
-            {
+            if !publisherId.isEmpty {
                 impl.strictUIViewContainer?.handleAudioLevel(audioLevel)
             }
         }
@@ -644,26 +661,24 @@ private final class PublisherNetworkStatsDelegateHandler: NSObject,
         _ publisher: OTPublisherKit,
         audioNetworkStatsUpdated stats: [OTPublisherKitAudioNetworkStats]
     ) {
-        MainThread.run(stats) { [self] stats in
-            let statsArray = stats.map { stat -> [String: Any] in
-                return [
-                    "connectionId": stat.connectionId,
-                    "subscriberId": stat.subscriberId,
-                    "audioPacketsLost": stat.audioPacketsLost,
-                    "audioBytesSent": stat.audioBytesSent,
-                    "audioPacketsSent": stat.audioPacketsSent,
-                    "timestamp": stat.timestamp,
-                ]
-            }
+        let statsArray = stats.map { stat -> [String: Any] in
+            [
+                "connectionId": stat.connectionId,
+                "subscriberId": stat.subscriberId,
+                "audioPacketsLost": stat.audioPacketsLost,
+                "audioBytesSent": stat.audioBytesSent,
+                "audioPacketsSent": stat.audioPacketsSent,
+                "timestamp": stat.timestamp,
+            ]
+        }
+        guard
+            let jsonData = try? JSONSerialization.data(withJSONObject: statsArray),
+            let jsonString = String(data: jsonData, encoding: .utf8)
+        else { return }
 
-            if let jsonData = try? JSONSerialization.data(
-                withJSONObject: statsArray
-            ),
-                let jsonString = String(data: jsonData, encoding: .utf8),
-                let impl = impl
-            {
-                impl.strictUIViewContainer?.handleAudioNetworkStats(jsonString)
-            }
+        MainThread.run(publisher, jsonString) { [self] publisher, jsonString in
+            guard let impl, impl.isCurrentPublisher(publisher) else { return }
+            impl.strictUIViewContainer?.handleAudioNetworkStats(jsonString)
         }
     }
 
@@ -671,26 +686,24 @@ private final class PublisherNetworkStatsDelegateHandler: NSObject,
         _ publisher: OTPublisherKit,
         videoNetworkStatsUpdated stats: [OTPublisherKitVideoNetworkStats]
     ) {
-        MainThread.run(stats) { [self] stats in
-            let statsArray = stats.map { stat -> [String: Any] in
-                return [
-                    "connectionId": stat.connectionId,
-                    "subscriberId": stat.subscriberId,
-                    "videoPacketsLost": stat.videoPacketsLost,
-                    "videoBytesSent": stat.videoBytesSent,
-                    "videoPacketsSent": stat.videoPacketsSent,
-                    "timestamp": stat.timestamp,
-                ]
-            }
+        let statsArray = stats.map { stat -> [String: Any] in
+            [
+                "connectionId": stat.connectionId,
+                "subscriberId": stat.subscriberId,
+                "videoPacketsLost": stat.videoPacketsLost,
+                "videoBytesSent": stat.videoBytesSent,
+                "videoPacketsSent": stat.videoPacketsSent,
+                "timestamp": stat.timestamp,
+            ]
+        }
+        guard
+            let jsonData = try? JSONSerialization.data(withJSONObject: statsArray),
+            let jsonString = String(data: jsonData, encoding: .utf8)
+        else { return }
 
-            if let jsonData = try? JSONSerialization.data(
-                withJSONObject: statsArray
-            ),
-                let jsonString = String(data: jsonData, encoding: .utf8),
-                let impl = impl
-            {
-                impl.strictUIViewContainer?.handleVideoNetworkStats(jsonString)
-            }
+        MainThread.run(publisher, jsonString) { [self] publisher, jsonString in
+            guard let impl, impl.isCurrentPublisher(publisher) else { return }
+            impl.strictUIViewContainer?.handleVideoNetworkStats(jsonString)
         }
     }
 }
@@ -710,22 +723,20 @@ private final class PublisherRtcStatsDelegateHandler: NSObject,
         _ publisher: OTPublisherKit,
         rtcStatsReport: [OTPublisherRtcStats]
     ) {
-        MainThread.run(rtcStatsReport) { [self] rtcStatsReport in
-            let statsArray = rtcStatsReport.map { stat -> [String: Any] in
-                return [
-                    "connectionId": stat.connectionId,
-                    "jsonArrayOfReports": stat.jsonArrayOfReports,
-                ]
-            }
+        let statsArray = rtcStatsReport.map { stat -> [String: Any] in
+            [
+                "connectionId": stat.connectionId,
+                "jsonArrayOfReports": stat.jsonArrayOfReports,
+            ]
+        }
+        guard
+            let jsonData = try? JSONSerialization.data(withJSONObject: statsArray),
+            let jsonString = String(data: jsonData, encoding: .utf8)
+        else { return }
 
-            if let jsonData = try? JSONSerialization.data(
-                withJSONObject: statsArray
-            ),
-                let jsonString = String(data: jsonData, encoding: .utf8),
-                let impl = impl
-            {
-                impl.strictUIViewContainer?.handleRtcStatsReport(jsonString)
-            }
+        MainThread.run(publisher, jsonString) { [self] publisher, jsonString in
+            guard let impl, impl.isCurrentPublisher(publisher) else { return }
+            impl.strictUIViewContainer?.handleRtcStatsReport(jsonString)
         }
     }
 }

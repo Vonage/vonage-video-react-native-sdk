@@ -40,6 +40,16 @@ import React
             SubscriberCaptionsDelegateHandler(impl: self)
     }
 
+    /// Fabric can recycle this implementation while SDK callbacks for the old
+    /// subscriber are still queued. Reject callbacks unless their object is the
+    /// subscriber currently registered for this stream.
+    fileprivate func isCurrentSubscriber(_ subscriber: OTSubscriberKit) -> Bool {
+        guard let streamId,
+            let current = OTRN.sharedState.subscribers[streamId]
+        else { return false }
+        return current === subscriber
+    }
+
     // Copies the latest stream metadata snapshot from the main subscriber
     // delegate into other delegate handlers that also emit stream payloads.
     // This keeps all handlers aligned without each one reading OTKit stream
@@ -301,9 +311,8 @@ private final class SubscriberDelegateHandler: NSObject, OTSubscriberDelegate {
 
     nonisolated func subscriberDidConnect(toStream subscriber: OTSubscriberKit) {
         MainThread.run(subscriber) { [self] subscriber in
-            if let stream = subscriber.stream,
-                let impl = impl
-            {
+            guard let impl, impl.isCurrentSubscriber(subscriber) else { return }
+            if let stream = subscriber.stream {
                 // Prime cache on connect, then propagate it to other handlers.
                 updateCachedStreamData(stream)
                 impl.distributeStreamDataCache()
@@ -319,6 +328,7 @@ private final class SubscriberDelegateHandler: NSObject, OTSubscriberDelegate {
         _ subscriber: OTSubscriberKit, didFailWithError error: OTError
     ) {
         MainThread.run(subscriber, error) { [self] subscriber, error in
+            guard let impl, impl.isCurrentSubscriber(subscriber) else { return }
             var subscriberInfo: [String: Any] = [
                 "error": EventUtils.prepareJSErrorEventData(error)
             ]
@@ -331,17 +341,14 @@ private final class SubscriberDelegateHandler: NSObject, OTSubscriberDelegate {
                 subscriberInfo["stream"] = NSNull()
             }
 
-            if let impl = impl {
-                impl.strictUIViewContainer?.handleError(subscriberInfo)
-            }
+            impl.strictUIViewContainer?.handleError(subscriberInfo)
         }
     }
 
     nonisolated func subscriberDidDisconnect(fromStream subscriber: OTSubscriberKit) {
         MainThread.run(subscriber) { [self] subscriber in
-            if let stream = subscriber.stream,
-                let impl = impl
-            {
+            guard let impl, impl.isCurrentSubscriber(subscriber) else { return }
+            if let stream = subscriber.stream {
                 let streamInfo: [String: Any] = [
                     "stream": EventUtils.prepareJSStreamEventData(stream)
                 ]
@@ -354,6 +361,7 @@ private final class SubscriberDelegateHandler: NSObject, OTSubscriberDelegate {
         _ subscriber: OTSubscriberKit, reason: OTSubscriberVideoEventReason
     ) {
         MainThread.run(subscriber) { [self] subscriber in
+            guard let impl, impl.isCurrentSubscriber(subscriber) else { return }
             var subscriberInfo: [String: Any] = [
                 "reason": Utils.convertOTSubscriberVideoEventReasonToString(reason)
             ]
@@ -361,17 +369,13 @@ private final class SubscriberDelegateHandler: NSObject, OTSubscriberDelegate {
             if let stream = subscriber.stream {
                 // Video state change may affect stream metadata; refresh snapshot.
                 updateCachedStreamData(stream)
-                if let impl = impl {
-                    impl.distributeStreamDataCache()
-                }
+                impl.distributeStreamDataCache()
                 subscriberInfo["stream"] = getCachedStreamData() ?? [:]
             } else {
                 subscriberInfo["stream"] = NSNull()
             }
 
-            if let impl = impl {
-                impl.strictUIViewContainer?.handleVideoEnabled(subscriberInfo)
-            }
+            impl.strictUIViewContainer?.handleVideoEnabled(subscriberInfo)
         }
     }
 
@@ -379,6 +383,7 @@ private final class SubscriberDelegateHandler: NSObject, OTSubscriberDelegate {
         _ subscriber: OTSubscriberKit, reason: OTSubscriberVideoEventReason
     ) {
         MainThread.run(subscriber) { [self] subscriber in
+            guard let impl, impl.isCurrentSubscriber(subscriber) else { return }
             var subscriberInfo: [String: Any] = [
                 "reason": Utils.convertOTSubscriberVideoEventReasonToString(reason)
             ]
@@ -387,22 +392,19 @@ private final class SubscriberDelegateHandler: NSObject, OTSubscriberDelegate {
             if let stream = subscriber.stream {
                 // Video state change may affect stream metadata; refresh snapshot.
                 updateCachedStreamData(stream)
-                if let impl = impl {
-                    impl.distributeStreamDataCache()
-                }
+                impl.distributeStreamDataCache()
                 subscriberInfo["stream"] = getCachedStreamData() ?? [:]
             } else {
                 subscriberInfo["stream"] = NSNull()
             }
 
-            if let impl = impl {
-                impl.strictUIViewContainer?.handleVideoDisabled(subscriberInfo)
-            }
+            impl.strictUIViewContainer?.handleVideoDisabled(subscriberInfo)
         }
     }
 
     nonisolated func subscriberVideoDisableWarning(_ subscriber: OTSubscriberKit) {
         MainThread.run(subscriber) { [self] subscriber in
+            guard let impl, impl.isCurrentSubscriber(subscriber) else { return }
             var subscriberInfo: [String: Any] = [:]
             if let stream = subscriber.stream {
                 subscriberInfo["stream"] = EventUtils.prepareJSStreamEventData(
@@ -410,15 +412,13 @@ private final class SubscriberDelegateHandler: NSObject, OTSubscriberDelegate {
             } else {
                 subscriberInfo["stream"] = NSNull()
             }
-            if let impl = impl {
-                impl.strictUIViewContainer?.handleVideoDisableWarning(
-                    subscriberInfo)
-            }
+            impl.strictUIViewContainer?.handleVideoDisableWarning(subscriberInfo)
         }
     }
 
     nonisolated func subscriberVideoDisableWarningLifted(_ subscriber: OTSubscriberKit) {
         MainThread.run(subscriber) { [self] subscriber in
+            guard let impl, impl.isCurrentSubscriber(subscriber) else { return }
             var subscriberInfo: [String: Any] = [:]
             if let stream = subscriber.stream {
                 subscriberInfo["stream"] = EventUtils.prepareJSStreamEventData(
@@ -426,15 +426,13 @@ private final class SubscriberDelegateHandler: NSObject, OTSubscriberDelegate {
             } else {
                 subscriberInfo["stream"] = NSNull()
             }
-            if let impl = impl {
-                impl.strictUIViewContainer?.handleVideoDisableWarningLifted(
-                    subscriberInfo)
-            }
+            impl.strictUIViewContainer?.handleVideoDisableWarningLifted(subscriberInfo)
         }
     }
 
     nonisolated func subscriberVideoDataReceived(_ subscriber: OTSubscriber) {
         MainThread.run(subscriber) { [self] subscriber in
+            guard let impl, impl.isCurrentSubscriber(subscriber) else { return }
             var subscriberInfo: [String: Any] = [:]
             // This callback fires when video data starts arriving, not continuously.
             // Use direct OTKit stream lookup here; cache fast-path is unnecessary.
@@ -444,29 +442,24 @@ private final class SubscriberDelegateHandler: NSObject, OTSubscriberDelegate {
             } else {
                 subscriberInfo["stream"] = NSNull()
             }
-            if let impl = impl {
-                impl.strictUIViewContainer?.handleVideoDataReceived(subscriberInfo)
-            }
+            impl.strictUIViewContainer?.handleVideoDataReceived(subscriberInfo)
         }
     }
 
     nonisolated func subscriberDidReconnect(toStream subscriber: OTSubscriberKit) {
         MainThread.run(subscriber) { [self] subscriber in
+            guard let impl, impl.isCurrentSubscriber(subscriber) else { return }
             var subscriberInfo: [String: Any] = [:]
             if let stream = subscriber.stream {
                 // Refresh cache on reconnect: stream state may have changed while
                 // disconnected. Keep emitted payload aligned with current metadata.
                 updateCachedStreamData(stream)
-                if let impl = impl {
-                    impl.distributeStreamDataCache()
-                }
+                impl.distributeStreamDataCache()
                 subscriberInfo["stream"] = getCachedStreamData() ?? [:]
             } else {
                 subscriberInfo["stream"] = NSNull()
             }
-            if let impl = impl {
-                impl.strictUIViewContainer?.handleReconnected(subscriberInfo)
-            }
+            impl.strictUIViewContainer?.handleReconnected(subscriberInfo)
         }
     }
 }
@@ -499,7 +492,8 @@ private final class SubscriberRtcStatsDelegateHandler: NSObject,
     }
 
     nonisolated func subscriber(_ subscriber: OTSubscriberKit, rtcStatsReport: String) {
-        MainThread.run { [self] in
+        MainThread.run(subscriber) { [self] subscriber in
+            guard let impl, impl.isCurrentSubscriber(subscriber) else { return }
             var subscriberInfo: [String: Any] = [
                 "jsonStats": rtcStatsReport
             ]
@@ -508,9 +502,7 @@ private final class SubscriberRtcStatsDelegateHandler: NSObject,
             } else {
                 subscriberInfo["stream"] = NSNull()
             }
-            if let impl = impl {
-                impl.strictUIViewContainer?.handleRtcStatsReport(subscriberInfo)
-            }
+            impl.strictUIViewContainer?.handleRtcStatsReport(subscriberInfo)
         }
     }
 }
@@ -544,7 +536,8 @@ private final class SubscriberAudioLevelDelegateHandler: NSObject,
     nonisolated func subscriber(
         _ subscriber: OTSubscriberKit, audioLevelUpdated audioLevel: Float
     ) {
-        MainThread.run { [self] in
+        MainThread.run(subscriber) { [self] subscriber in
+            guard let impl, impl.isCurrentSubscriber(subscriber) else { return }
             var subscriberInfo: [String: Any] = [
                 "audioLevel": audioLevel
             ]
@@ -553,9 +546,7 @@ private final class SubscriberAudioLevelDelegateHandler: NSObject,
             } else {
                 subscriberInfo["stream"] = NSNull()
             }
-            if let impl = impl {
-                impl.strictUIViewContainer?.handleAudioLevel(subscriberInfo)
-            }
+            impl.strictUIViewContainer?.handleAudioLevel(subscriberInfo)
         }
     }
 }
@@ -589,18 +580,25 @@ private final class SubscriberNetworkStatsDelegateHandler: NSObject,
         _ subscriber: OTSubscriberKit,
         videoNetworkStatsUpdated stats: OTSubscriberKitVideoNetworkStats
     ) {
-        MainThread.run(stats) { [self] stats in
-            var statsDict: Dictionary<String, Any> = EventUtils.prepareSubscriberVideoNetworkStatsEventData(stats);
+        var statsDict: [String: Any] = [
+            "videoPacketsLost": stats.videoPacketsLost,
+            "videoBytesReceived": stats.videoBytesReceived,
+            "videoPacketsReceived": stats.videoPacketsReceived,
+            "timestamp": stats.timestamp,
+        ]
+        if let senderStats = stats.senderStats {
+            statsDict["senderStats"] = [
+                "connectionMaxAllocatedBitrate": senderStats.connectionMaxAllocatedBitrate,
+                "connectionEstimatedBandwidth": senderStats.connectionEstimatedBandwidth,
+            ]
+        }
+        let jsonString = (try? JSONSerialization.data(withJSONObject: statsDict))
+            .flatMap { String(data: $0, encoding: .utf8) } ?? ""
 
+        MainThread.run(subscriber, jsonString) { [self] subscriber, jsonString in
+            guard let impl, impl.isCurrentSubscriber(subscriber) else { return }
             var subscriberInfo: [String: Any] = [:]
-            if let jsonData = try? JSONSerialization.data(
-                withJSONObject: statsDict),
-                let jsonString = String(data: jsonData, encoding: .utf8)
-            {
-                subscriberInfo["jsonStats"] = jsonString
-            } else {
-                subscriberInfo["jsonStats"] = ""
-            }
+            subscriberInfo["jsonStats"] = jsonString
 
             if let cachedStream = getCachedStreamData() {
                 subscriberInfo["stream"] = cachedStream
@@ -608,9 +606,7 @@ private final class SubscriberNetworkStatsDelegateHandler: NSObject,
                 subscriberInfo["stream"] = NSNull()
             }
 
-            if let impl = impl {
-                impl.strictUIViewContainer?.handleVideoNetworkStats(subscriberInfo)
-            }
+            impl.strictUIViewContainer?.handleVideoNetworkStats(subscriberInfo)
         }
     }
 
@@ -618,23 +614,19 @@ private final class SubscriberNetworkStatsDelegateHandler: NSObject,
         _ subscriber: OTSubscriberKit,
         audioNetworkStatsUpdated stats: OTSubscriberKitAudioNetworkStats
     ) {
-        MainThread.run(stats) { [self] stats in
-            let statsDict: [String: Any] = [
-                "audioPacketsLost": stats.audioPacketsLost,
-                "audioBytesReceived": stats.audioBytesReceived,
-                "audioPacketsReceived": stats.audioPacketsReceived,
-                "timestamp": stats.timestamp,
-            ]
+        let statsDict: [String: Any] = [
+            "audioPacketsLost": stats.audioPacketsLost,
+            "audioBytesReceived": stats.audioBytesReceived,
+            "audioPacketsReceived": stats.audioPacketsReceived,
+            "timestamp": stats.timestamp,
+        ]
+        let jsonString = (try? JSONSerialization.data(withJSONObject: statsDict))
+            .flatMap { String(data: $0, encoding: .utf8) } ?? ""
 
+        MainThread.run(subscriber, jsonString) { [self] subscriber, jsonString in
+            guard let impl, impl.isCurrentSubscriber(subscriber) else { return }
             var subscriberInfo: [String: Any] = [:]
-            if let jsonData = try? JSONSerialization.data(
-                withJSONObject: statsDict),
-                let jsonString = String(data: jsonData, encoding: .utf8)
-            {
-                subscriberInfo["jsonStats"] = jsonString
-            } else {
-                subscriberInfo["jsonStats"] = ""
-            }
+            subscriberInfo["jsonStats"] = jsonString
 
             if let cachedStream = getCachedStreamData() {
                 subscriberInfo["stream"] = cachedStream
@@ -642,9 +634,7 @@ private final class SubscriberNetworkStatsDelegateHandler: NSObject,
                 subscriberInfo["stream"] = NSNull()
             }
 
-            if let impl = impl {
-                impl.strictUIViewContainer?.handleAudioNetworkStats(subscriberInfo)
-            }
+            impl.strictUIViewContainer?.handleAudioNetworkStats(subscriberInfo)
         }
     }
 }
@@ -677,7 +667,8 @@ private final class SubscriberCaptionsDelegateHandler: NSObject,
     nonisolated func subscriber(
         _ subscriber: OTSubscriberKit, caption text: String, isFinal: Bool
     ) {
-        MainThread.run { [self] in
+        MainThread.run(subscriber) { [self] subscriber in
+            guard let impl, impl.isCurrentSubscriber(subscriber) else { return }
             var subscriberInfo: [String: Any] = [
                 "text": text,
                 "isFinal": isFinal,
@@ -687,9 +678,7 @@ private final class SubscriberCaptionsDelegateHandler: NSObject,
             } else {
                 subscriberInfo["stream"] = NSNull()
             }
-            if let impl = impl {
-                impl.strictUIViewContainer?.handleCaptionReceived(subscriberInfo)
-            }
+            impl.strictUIViewContainer?.handleCaptionReceived(subscriberInfo)
         }
     }
 }
