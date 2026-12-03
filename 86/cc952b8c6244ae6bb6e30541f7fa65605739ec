@@ -1,0 +1,58 @@
+React-native-TestApp/__tests__/captionsTranslation.e2e.js
+  h_b9583e878a641a 1-91
+React-native-TestApp/src/handlers/publisherHandlers.ts
+  h_b9583e878a641a 33
+React-native-TestApp/src/handlers/subscriberHandlers.ts
+  h_b9583e878a641a 54
+React-native-TestApp/src/screens/VideoCallScreen.tsx
+  h_b9583e878a641a 911-929,973-992
+React-native-TestApp/src/utils/propertyUpdaters.ts
+  h_b9583e878a641a 23-25,51-53
+android/src/main/java/com/opentokreactnative/OTRNPublisher.kt
+  h_b9583e878a641a 4,133-152,330
+android/src/main/java/com/opentokreactnative/OTRNPublisherManager.kt
+  h_b9583e878a641a 89-93
+android/src/main/java/com/opentokreactnative/OTRNSubscriber.kt
+  h_b9583e878a641a 4,248-267,330
+android/src/main/java/com/opentokreactnative/OTRNSubscriberManager.kt
+  h_b9583e878a641a 64-70
+docs/Testing.md
+  h_b9583e878a641a 114
+ios/OTRNPublisherComponentView.mm
+  h_b9583e878a641a 95,182-185
+ios/OTRNPublisherComponentView.swift
+  h_b9583e878a641a 160-161,299-316
+ios/OTRNSubscriberComponentView.mm
+  h_b9583e878a641a 132,162-165
+ios/OTRNSubscriberComponentView.swift
+  h_b9583e878a641a 123-124,181-197
+ios/Utils/Utils.swift
+  h_b9583e878a641a 64-78
+src/OTPublisher.js
+  h_b9583e878a641a 16,52,65,84,92-98
+src/OTPublisherNativeComponent.ts
+  h_b9583e878a641a 56
+src/OTSubscriberNativeComponent.ts
+  h_b9583e878a641a 71
+src/OTSubscriberView.js
+  h_b9583e878a641a 7,40-41,62,95-97
+src/__tests__/captionsTranslation.test.js
+  h_b9583e878a641a 1-153
+src/__tests__/language.test.js
+  h_b9583e878a641a 1-87
+src/helpers/language.ts
+  h_b9583e878a641a 1-96
+src/types.ts
+  h_b9583e878a641a 35,38-39,260,310-311
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "86cc952b8c6244ae6bb6e30541f7fa65605739ec",
+  "prompts": {},
+  "humans": {
+    "h_b9583e878a641a": {
+      "author": "igorperunovicvonage <igor.perunovic@vonage.com>"
+    }
+  }
+}
