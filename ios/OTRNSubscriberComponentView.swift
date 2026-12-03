@@ -120,6 +120,8 @@ import React
             properties["subscribeToVideo"] as Any)
         subscriber.subscribeToCaptions = Utils.sanitizeBooleanProperty(
             properties["subscribeToCaptions"] as Any)
+        applyTranslationLanguage(
+            properties["translationLanguage"] as? String, to: subscriber)
         subscriber.preferredFrameRate = (properties["preferredFrameRate"] as? NSNumber)?.floatValue
             ?? Float.greatestFiniteMagnitude
         subscriber.preferredResolution = Self.preferredSize(properties["preferredResolution"] as? String)
@@ -174,6 +176,23 @@ import React
         guard let subscriber = OTRN.sharedState.subscribers[streamId ?? ""]
         else { return }
         subscriber.subscribeToCaptions = subscribeToCaptions
+    }
+
+    @objc public func setTranslationLanguage(_ language: String) {
+        guard let subscriber = OTRN.sharedState.subscribers[streamId ?? ""]
+        else { return }
+        applyTranslationLanguage(language, to: subscriber)
+    }
+
+    private func applyTranslationLanguage(
+        _ value: String?, to subscriber: OTSubscriber
+    ) {
+        let language = Utils.languageOrNil(value)
+        subscriber.captionsTranslationLanguage = language
+        // The native setter drops a value it cannot apply without an error, so read it back.
+        if !Utils.isSameLanguage(subscriber.captionsTranslationLanguage, language) {
+            print("OTRN: translationLanguage not applied: \(language ?? "nil")")
+        }
     }
 
     private static func preferredSize(_ resolution: String?) -> CGSize {
