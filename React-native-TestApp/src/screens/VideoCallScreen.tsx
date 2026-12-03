@@ -7,6 +7,7 @@ import {
   type OTSessionInstance,
   type OTPublisherInstance,
   type OTSubscriberInstance,
+  type ScalabilityMode,
 } from '@vonage/client-sdk-video-react-native';
 import { State, DegradationPreference, VideoStats, TabName } from '../types';
 import { fetchMeetCredentials } from '../services/meetService';
@@ -120,6 +121,8 @@ class VideoCallScreen extends Component<{}, State> {
     subscriberProperties: {},
     streams: [],
     publisherVideoStats: null,
+    scalabilityModeValue: '',
+    scalabilityModeErrorCode: '',
     captureFilter: [],
     capturedEvents: {},
     captureFilterInput: '',
@@ -606,6 +609,29 @@ class VideoCallScreen extends Component<{}, State> {
     }
   };
 
+  publisherMethodSetTargetScalabilityMode = async (mode: string) => {
+    try {
+      await this.pubRef.current?.setTargetScalabilityMode(
+        mode as ScalabilityMode,
+      );
+      this.setState({ scalabilityModeErrorCode: '' });
+    } catch (error: any) {
+      this.setState({
+        scalabilityModeValue: `error: ${error.message}`,
+        scalabilityModeErrorCode: error.code ?? '',
+      });
+    }
+  };
+
+  publisherMethodGetTargetScalabilityMode = async () => {
+    try {
+      const mode = await this.pubRef.current?.getTargetScalabilityMode();
+      this.setState({ scalabilityModeValue: mode ?? 'none' });
+    } catch (error: any) {
+      this.setState({ scalabilityModeValue: `error: ${error.message}` });
+    }
+  };
+
   subscriberMethodGetRtcStatsReport = () => {
     if (this.subRef.current) {
       this.subRef.current.getRtcStatsReport();
@@ -851,6 +877,37 @@ class VideoCallScreen extends Component<{}, State> {
           }
         />
         <ButtonComponent
+          testID="setScalabilityL1T2"
+          handleSubmit={() =>
+            this.publisherMethodSetTargetScalabilityMode('L1T2')
+          }
+          label="SVC L1T2"
+        />
+        <ButtonComponent
+          testID="setScalabilityL3T3"
+          handleSubmit={() =>
+            this.publisherMethodSetTargetScalabilityMode('L3T3')
+          }
+          label="SVC L3T3"
+        />
+        <ButtonComponent
+          testID="setScalabilityInvalid"
+          handleSubmit={() =>
+            this.publisherMethodSetTargetScalabilityMode('L9T9')
+          }
+          label="SVC Invalid"
+        />
+        <ButtonComponent
+          testID="getScalabilityMode"
+          handleSubmit={this.publisherMethodGetTargetScalabilityMode}
+          label="Get SVC"
+        />
+        <Text testID="scalabilityModeValue" style={{ fontSize: 11 }}>
+          {this.state.scalabilityModeValue}
+        </Text>
+        <Text testID="scalabilityModeErrorCode" style={{ fontSize: 11 }}>
+          {this.state.scalabilityModeErrorCode}
+        </Text>
           testID="setInputLanguageEn"
           handleSubmit={() => this.updateEvent('publisherProperties', 'inputLanguage', 'en-US')}
           label="Speak en-US"

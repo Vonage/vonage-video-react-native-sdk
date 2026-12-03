@@ -89,4 +89,28 @@ describe('Publisher Options', () => {
     await element(by.id('hasAudio')).tap();
     await waitFor(element(by.id('publisher'))).toExist().withTimeout(5000);
   });
+
+  it('sets and reads the target scalability mode through the native module', async () => {
+    const modeValue = element(by.id('scalabilityModeValue'));
+    await element(by.id('tabPublisher')).tap();
+    await waitFor(element(by.id('setScalabilityL1T2')))
+      .toBeVisible()
+      .withTimeout(5000);
+
+    await element(by.id('setScalabilityL1T2')).tap();
+    await element(by.id('getScalabilityMode')).tap();
+    await waitFor(modeValue).toHaveText('L1T2').withTimeout(5000);
+
+    await element(by.id('setScalabilityL3T3')).tap();
+    await element(by.id('getScalabilityMode')).tap();
+    await waitFor(modeValue).toHaveText('L3T3').withTimeout(5000);
+
+    await element(by.id('setScalabilityInvalid')).tap();
+    await waitFor(element(by.id('scalabilityModeErrorCode')))
+      .toHaveText('OT_INVALID_PARAMETER')
+      .withTimeout(5000);
+
+    await element(by.id('getScalabilityMode')).tap();
+    await waitFor(modeValue).toHaveText('L3T3').withTimeout(5000);
+  });
 });

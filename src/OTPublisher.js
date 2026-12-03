@@ -168,7 +168,6 @@ export default class OTPublisher extends React.Component {
   };
 
   getRtcStatsReport() {
-    //NOSONAR - this method is exposed externally
     OT.getPublisherRtcStatsReport(
       this.context.sessionId,
       this.state.publisherId
@@ -195,7 +194,6 @@ export default class OTPublisher extends React.Component {
   }
 
   setVideoTransformers(transformers = []) {
-    //NOSONAR - this method is exposed externally
     const snapshot = transformers.map((transformer) => ({ ...transformer }));
     return this.queueVideoTransformerUpdate(async () => {
       await OT.setVideoTransformers(
@@ -210,7 +208,6 @@ export default class OTPublisher extends React.Component {
   }
 
   setAudioTransformers(transformers = []) {
-    //NOSONAR - this method is exposed externally
     OT.setAudioTransformers(
       this.context.sessionId,
       this.state.publisherId,
@@ -218,12 +215,27 @@ export default class OTPublisher extends React.Component {
     );
   }
 
+  async setTargetScalabilityMode(mode) {
+    await OT.setTargetScalabilityMode(
+      this.context.sessionId,
+      this.state.publisherId,
+      mode
+    );
+  }
+
+  async getTargetScalabilityMode() {
+    const mode = await OT.getTargetScalabilityMode(
+      this.context.sessionId,
+      this.state.publisherId
+    );
+    return mode ?? undefined;
+  }
+
   // Mirrors the Web SDK's Publisher.applyVideoFilter().
   // NOTE (mobile): backgroundReplacement expects a LOCAL image file path — unlike
   // the Web SDK's backgroundImgUrl, a remote URL is not fetched by the native
   // media library, so download the image to a local file first.
   async applyVideoFilter(filter) {
-    //NOSONAR - this method is exposed externally
     let transformer;
     let appliedFilter;
     if (filter && filter.type === 'backgroundBlur') {
@@ -290,7 +302,6 @@ export default class OTPublisher extends React.Component {
   }
 
   async clearVideoFilter() {
-    //NOSONAR - this method is exposed externally
     await this.queueVideoTransformerUpdate(async () => {
       // Clearing a built-in filter never removes a custom transformer pipeline.
       if (this.videoFilter === null) {
@@ -308,7 +319,6 @@ export default class OTPublisher extends React.Component {
   }
 
   getVideoFilter() {
-    //NOSONAR - this method is exposed externally
     // Report only the last successful update and never expose mutable state.
     return this.videoFilter === null ? null : { ...this.videoFilter };
   }

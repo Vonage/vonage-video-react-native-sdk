@@ -207,5 +207,4 @@ const sanitizeProperties = (properties) => {
     preferredVideoCodecs: sanitizePreferredVideoCodecs(properties.preferredVideoCodecs),
   };
 };
-
 export { sanitizeProperties };
