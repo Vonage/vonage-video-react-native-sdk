@@ -37,7 +37,6 @@ export default class OTSubscriberView extends React.Component {
   };
 
   getRtcStatsReport() {
-    //NOSONAR - this method is exposed externally
     OT.getSubscriberRtcStatsReport(this.context.sessionId);
   }
 

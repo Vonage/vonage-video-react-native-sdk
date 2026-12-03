@@ -122,6 +122,7 @@ class VideoCallScreen extends Component<{}, State> {
     streams: [],
     publisherVideoStats: null,
     scalabilityModeValue: '',
+    scalabilityModeErrorCode: '',
     captureFilter: [],
     capturedEvents: {},
     captureFilterInput: '',
@@ -613,8 +614,12 @@ class VideoCallScreen extends Component<{}, State> {
       await this.pubRef.current?.setTargetScalabilityMode(
         mode as ScalabilityMode,
       );
+      this.setState({ scalabilityModeErrorCode: '' });
     } catch (error: any) {
-      this.setState({ scalabilityModeValue: `error: ${error.message}` });
+      this.setState({
+        scalabilityModeValue: `error: ${error.message}`,
+        scalabilityModeErrorCode: error.code ?? '',
+      });
     }
   };
 
@@ -899,6 +904,9 @@ class VideoCallScreen extends Component<{}, State> {
         />
         <Text testID="scalabilityModeValue" style={{ fontSize: 11 }}>
           {this.state.scalabilityModeValue}
+        </Text>
+        <Text testID="scalabilityModeErrorCode" style={{ fontSize: 11 }}>
+          {this.state.scalabilityModeErrorCode}
         </Text>
       </View>
     );

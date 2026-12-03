@@ -106,10 +106,8 @@ describe('Publisher Options', () => {
     await waitFor(modeValue).toHaveText('L3T3').withTimeout(5000);
 
     await element(by.id('setScalabilityInvalid')).tap();
-    await waitFor(modeValue)
-      .toHaveText(
-        'error: setTargetScalabilityMode: mode must be one of L1T1, L1T2, L1T3, L2T1, L2T2, L2T3, L3T1, L3T2, L3T3 (got "L9T9").',
-      )
+    await waitFor(element(by.id('scalabilityModeErrorCode')))
+      .toHaveText('OT_INVALID_PARAMETER')
       .withTimeout(5000);
 
     await element(by.id('getScalabilityMode')).tap();

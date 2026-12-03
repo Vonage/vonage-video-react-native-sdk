@@ -83,15 +83,16 @@ describe('OTPublisher target scalability mode', () => {
       );
     });
 
-    it.each(['', 'L4T1', 'l1t1', null, undefined, 3])(
-      'rejects invalid mode %p without calling native',
-      async (mode) => {
-        await expect(publisher.setTargetScalabilityMode(mode)).rejects.toThrow(
-          `setTargetScalabilityMode: mode must be one of L1T1, L1T2, L1T3, L2T1, L2T2, L2T3, L3T1, L3T2, L3T3 (got "${mode}").`
-        );
-        expect(OT.setTargetScalabilityMode).not.toHaveBeenCalled();
-      }
-    );
+    it('leaves validation to the native SDK and forwards an unlisted mode', async () => {
+      await expect(
+        publisher.setTargetScalabilityMode('L4T4')
+      ).resolves.toBeUndefined();
+      expect(OT.setTargetScalabilityMode).toHaveBeenCalledWith(
+        'sid-1',
+        'pub-1',
+        'L4T4'
+      );
+    });
 
     it('rejects with the native error when the publisher does not exist', async () => {
       OT.setTargetScalabilityMode.mockRejectedValue(
