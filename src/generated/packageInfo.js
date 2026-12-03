@@ -4,6 +4,6 @@
 
 export const OTRN_PACKAGE_INFO = {
   "name": "@vonage/client-sdk-video-react-native",
-  "version": "2.35.0",
+  "version": "0.0.1-alpha.2",
   "repositoryUrl": "https://github.com/Vonage/vonage-video-react-native-sdk.git"
 };
