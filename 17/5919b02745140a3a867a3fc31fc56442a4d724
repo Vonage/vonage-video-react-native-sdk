@@ -1,0 +1,26 @@
+React-native-TestApp/__tests__/publisherOptions.e2e.js
+  h_b9583e878a641a 109-110
+React-native-TestApp/src/screens/VideoCallScreen.tsx
+  h_b9583e878a641a 125,617,619-622,908-910
+React-native-TestApp/src/types/index.ts
+  h_b9583e878a641a 149
+src/OTPublisher.js
+  h_b9583e878a641a 15
+src/__tests__/OTPublisher.scalabilityMode.test.js
+  h_b9583e878a641a 86-95
+src/__tests__/OTPublisherHelper.test.js
+  h_b9583e878a641a 1
+src/helpers/OTPublisherHelper.js
+  h_b9583e878a641a 210
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "175919b02745140a3a867a3fc31fc56442a4d724",
+  "prompts": {},
+  "humans": {
+    "h_b9583e878a641a": {
+      "author": "igorperunovicvonage <igor.perunovic@vonage.com>"
+    }
+  }
+}
