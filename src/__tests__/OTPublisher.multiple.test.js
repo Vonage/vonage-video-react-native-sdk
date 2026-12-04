@@ -63,7 +63,6 @@ describe('Several OTPublisher components in one session', () => {
     publisher.state = {
       ...publisher.state,
       permissionsGranted: true,
-      componentMounted: true,
     };
   };
 

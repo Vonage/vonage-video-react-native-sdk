@@ -31,7 +31,7 @@ const withParsedJsonStats = (nativeEvent) => {
   }
 };
 
-export default class OTSubscriberView extends React.Component {
+export default class OTSubscriberView extends React.PureComponent {
   static defaultProps = {
     subscribeToAudio: true,
     subscribeToVideo: true,
@@ -51,6 +51,70 @@ export default class OTSubscriberView extends React.Component {
   componentWillUnmount() {
     OT.removeSubscriber(this.context.sessionId, this.props.streamId);
   }
+
+  getEventHandlers = () => this.context.eventHandlers ?? {};
+
+  onAudioLevel = (event) => {
+    this.getEventHandlers().audioLevel?.(event.nativeEvent);
+  };
+
+  onAudioNetworkStats = (event) => {
+    this.getEventHandlers().audioNetworkStats?.(
+      withParsedJsonStats(event.nativeEvent)
+    );
+  };
+
+  onSubscriberConnected = (event) => {
+    this.getEventHandlers().subscriberConnected?.(event.nativeEvent);
+  };
+
+  onSubscriberDisconnected = (event) => {
+    this.getEventHandlers().subscriberDisconnected?.(event.nativeEvent);
+  };
+
+  onSubscriberError = (event) => {
+    this.getEventHandlers().error?.(event.nativeEvent);
+  };
+
+  onCaptionReceived = (event) => {
+    this.getEventHandlers().captionReceived?.(event.nativeEvent);
+  };
+
+  onVideoDataReceived = (event) => {
+    this.getEventHandlers().videoDataReceived?.(event.nativeEvent);
+  };
+
+  onVideoDisabled = (event) => {
+    this.getEventHandlers().videoDisabled?.(event.nativeEvent);
+  };
+
+  onVideoDisableWarning = (event) => {
+    this.getEventHandlers().videoDisableWarning?.(event.nativeEvent);
+  };
+
+  onVideoDisableWarningLifted = (event) => {
+    this.getEventHandlers().videoDisableWarningLifted?.(event.nativeEvent);
+  };
+
+  onRtcStatsReport = (event) => {
+    this.getEventHandlers().rtcStatsReport?.(
+      withParsedJsonStats(event.nativeEvent)
+    );
+  };
+
+  onVideoEnabled = (event) => {
+    this.getEventHandlers().videoEnabled?.(event.nativeEvent);
+  };
+
+  onReconnected = (event) => {
+    this.getEventHandlers().reconnected?.(event.nativeEvent);
+  };
+
+  onVideoNetworkStats = (event) => {
+    this.getEventHandlers().videoNetworkStats?.(
+      withParsedJsonStats(event.nativeEvent)
+    );
+  };
 
   render() {
     const { streamId } = this.props;
@@ -105,65 +169,28 @@ export default class OTSubscriberView extends React.Component {
         audioVolume={audioVolume ?? 100}
         onAudioLevel={
           eventHandlers.audioLevel
-            ? (event) => {
-                eventHandlers.audioLevel(event.nativeEvent);
-              }
+            ? this.onAudioLevel
             : undefined
         }
         onAudioNetworkStats={
           eventHandlers.audioNetworkStats
-            ? (event) => {
-                eventHandlers.audioNetworkStats(
-                  withParsedJsonStats(event.nativeEvent)
-                );
-              }
+            ? this.onAudioNetworkStats
             : undefined
         }
-        onSubscriberConnected={(event) => {
-          eventHandlers.subscriberConnected?.(event.nativeEvent);
-        }}
-        onSubscriberDisconnected={(event) => {
-          eventHandlers.subscriberDisconnected?.(event.nativeEvent);
-        }}
-        onSubscriberError={(event) => {
-          eventHandlers.error?.(event.nativeEvent);
-        }}
-        onCaptionReceived={(event) => {
-          eventHandlers.captionReceived?.(event.nativeEvent);
-        }}
-        onVideoDataReceived={(event) => {
-          eventHandlers.videoDataReceived?.(event.nativeEvent);
-        }}
-        onVideoDisabled={(event) => {
-          eventHandlers.videoDisabled?.(event.nativeEvent);
-        }}
-        onVideoDisableWarning={(event) => {
-          eventHandlers.videoDisableWarning?.(event.nativeEvent);
-        }}
-        onVideoDisableWarningLifted={(event) => {
-          eventHandlers.videoDisableWarningLifted?.(event.nativeEvent);
-        }}
-        onRtcStatsReport={(event) => {
-          // The Fabric codegen type for this event is { stream, jsonStats: string }.
-          // Keep backward compatibility by passing jsonStats unchanged, and also
-          // provide parsed stats when jsonStats is valid JSON.
-          eventHandlers.rtcStatsReport?.(
-            withParsedJsonStats(event.nativeEvent)
-          );
-        }}
-        onVideoEnabled={(event) => {
-          eventHandlers.videoEnabled?.(event.nativeEvent);
-        }}
-        onReconnected={(event) => {
-          eventHandlers.reconnected?.(event.nativeEvent);
-        }}
+        onSubscriberConnected={this.onSubscriberConnected}
+        onSubscriberDisconnected={this.onSubscriberDisconnected}
+        onSubscriberError={this.onSubscriberError}
+        onCaptionReceived={this.onCaptionReceived}
+        onVideoDataReceived={this.onVideoDataReceived}
+        onVideoDisabled={this.onVideoDisabled}
+        onVideoDisableWarning={this.onVideoDisableWarning}
+        onVideoDisableWarningLifted={this.onVideoDisableWarningLifted}
+        onRtcStatsReport={this.onRtcStatsReport}
+        onVideoEnabled={this.onVideoEnabled}
+        onReconnected={this.onReconnected}
         onVideoNetworkStats={
           eventHandlers.videoNetworkStats
-            ? (event) => {
-                eventHandlers.videoNetworkStats(
-                  withParsedJsonStats(event.nativeEvent)
-                );
-              }
+            ? this.onVideoNetworkStats
             : undefined
         }
         style={style}

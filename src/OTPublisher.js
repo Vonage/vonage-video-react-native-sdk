@@ -63,11 +63,10 @@ export default class OTPublisher extends React.Component {
     };
     this.state = {
       publisherId: uuid.v4(),
-      publishVideo: mergedProperties.publishVideo,
       permissionsGranted: Platform.OS === 'ios',
-      componentMounted: false,
-      publisherProperties: this.getPublisherProperties(mergedProperties),
     };
+    this.publisherPropertiesInput = props.properties;
+    this.publisherProperties = this.getPublisherProperties(mergedProperties);
     this.eventHandlers = props.eventHandlers;
     this.initComponent(props.eventHandlers);
   }
@@ -78,19 +77,6 @@ export default class OTPublisher extends React.Component {
       'sessionConnected',
       this.onSessionConnected
     );
-    this.setState({
-      componentMounted: true,
-    });
-  }
-
-  componentDidUpdate() {
-    const { properties } = this.props;
-    const sanitizedProperties = this.getPublisherProperties(properties);
-    if (!isEqual(this.state.publisherProperties, sanitizedProperties)) {
-      this.setState((prevState) => ({
-        publisherProperties: sanitizedProperties,
-      }));
-    }
   }
 
   getPublisherProperties(properties) {
@@ -100,10 +86,23 @@ export default class OTPublisher extends React.Component {
     };
   }
 
+  getCurrentPublisherProperties() {
+    if (this.publisherPropertiesInput === this.props.properties) {
+      return this.publisherProperties;
+    }
+
+    const nextProperties = this.getPublisherProperties(this.props.properties);
+    this.publisherPropertiesInput = this.props.properties;
+    if (!isEqual(this.publisherProperties, nextProperties)) {
+      this.publisherProperties = nextProperties;
+    }
+    return this.publisherProperties;
+  }
+
   onSessionConnected = () => {
     if (Platform.OS === 'android') {
       const { audioTrack, videoTrack, videoSource } =
-        this.state.publisherProperties;
+        this.getCurrentPublisherProperties();
       const isScreenSharing = videoSource === 'screen';
       checkAndroidPermissions(audioTrack, videoTrack, isScreenSharing)
         .then(() => {
@@ -142,8 +141,6 @@ export default class OTPublisher extends React.Component {
     this.eventHandlers.videoEnabled = this.props.eventHandlers?.videoEnabled;
     this.eventHandlers.videoNetworkStats =
       this.props.eventHandlers?.videoNetworkStats;
-    this.publisherProperties = sanitizeProperties(this.props.properties);
-
     if (Platform.OS === 'android') {
       const { audioTrack, videoTrack, videoSource } = this.publisherProperties;
       const isScreenSharing = videoSource === 'screen';
@@ -359,74 +356,95 @@ export default class OTPublisher extends React.Component {
     this.props.eventHandlers?.streamDestroyed?.(event.nativeEvent);
   };
 
+  onError = (event) => {
+    this.props.eventHandlers?.error?.(event.nativeEvent);
+  };
+
+  onStreamCreated = (event) => {
+    dispatchEvent(
+      this.context.sessionId,
+      'publisherStreamCreated',
+      event.nativeEvent,
+      this.state.publisherId
+    );
+    this.props.eventHandlers?.streamCreated?.(event.nativeEvent);
+  };
+
+  onAudioLevel = (event) => {
+    this.props.eventHandlers?.audioLevel?.(event.nativeEvent);
+  };
+
+  onMuteForced = () => {
+    this.props.eventHandlers?.muteForced?.();
+  };
+
+  onAudioNetworkStats = (event) => {
+    this.props.eventHandlers?.audioNetworkStats?.(
+      getParsedStatsPayload(event.nativeEvent)
+    );
+  };
+
+  onRtcStatsReport = (event) => {
+    this.props.eventHandlers?.rtcStatsReport?.(
+      getParsedStatsPayload(event.nativeEvent)
+    );
+  };
+
+  onVideoDisabled = (event) => {
+    this.props.eventHandlers?.videoDisabled?.(event.nativeEvent);
+  };
+
+  onVideoDisableWarning = (event) => {
+    this.props.eventHandlers?.videoDisableWarning?.(event.nativeEvent);
+  };
+
+  onVideoDisableWarningLifted = (event) => {
+    this.props.eventHandlers?.videoDisableWarningLifted?.(event.nativeEvent);
+  };
+
+  onVideoEnabled = (event) => {
+    this.props.eventHandlers?.videoEnabled?.(event.nativeEvent);
+  };
+
+  onVideoNetworkStats = (event) => {
+    this.props.eventHandlers?.videoNetworkStats?.(
+      getParsedStatsPayload(event.nativeEvent)
+    );
+  };
+
   render() {
-    return this.state.permissionsGranted && this.state.componentMounted ? (
+    const publisherProperties = this.getCurrentPublisherProperties();
+    return this.state.permissionsGranted ? (
       <OTRNPublisher
         sessionId={this.context.sessionId}
         publisherId={this.state.publisherId}
         emitAudioLevel={!!this.props.eventHandlers?.audioLevel}
         emitAudioNetworkStats={!!this.props.eventHandlers?.audioNetworkStats}
         emitVideoNetworkStats={!!this.props.eventHandlers?.videoNetworkStats}
-        onError={(event) => {
-          this.props.eventHandlers?.error?.(event.nativeEvent);
-        }}
-        onStreamCreated={(event) => {
-          dispatchEvent(
-            this.context.sessionId,
-            'publisherStreamCreated',
-            event.nativeEvent,
-            this.state.publisherId
-          );
-          this.props.eventHandlers?.streamCreated?.(event.nativeEvent);
-        }}
+        onError={this.onError}
+        onStreamCreated={this.onStreamCreated}
         onStreamDestroyed={this.onStreamDestroyed}
         onAudioLevel={
-          this.props.eventHandlers?.audioLevel
-            ? (event) => {
-                this.props.eventHandlers.audioLevel(event.nativeEvent);
-              }
-            : undefined
+          this.props.eventHandlers?.audioLevel ? this.onAudioLevel : undefined
         }
-        onMuteForced={(event) => {
-          this.props.eventHandlers?.muteForced?.();
-        }}
+        onMuteForced={this.onMuteForced}
         onAudioNetworkStats={
           this.props.eventHandlers?.audioNetworkStats
-            ? (event) => {
-                const eventData = getParsedStatsPayload(event.nativeEvent);
-                this.props.eventHandlers.audioNetworkStats(eventData);
-              }
+            ? this.onAudioNetworkStats
             : undefined
         }
-        onRtcStatsReport={(event) => {
-          this.props.eventHandlers?.rtcStatsReport?.(
-            getParsedStatsPayload(event.nativeEvent)
-          );
-        }}
-        onVideoDisabled={(event) => {
-          this.props.eventHandlers?.videoDisabled?.(event.nativeEvent);
-        }}
-        onVideoDisableWarning={(event) => {
-          this.props.eventHandlers?.videoDisableWarning?.(event.nativeEvent);
-        }}
-        onVideoDisableWarningLifted={(event) => {
-          this.props.eventHandlers?.videoDisableWarningLifted?.(
-            event.nativeEvent
-          );
-        }}
-        onVideoEnabled={(event) => {
-          this.props.eventHandlers?.videoEnabled?.(event.nativeEvent);
-        }}
+        onRtcStatsReport={this.onRtcStatsReport}
+        onVideoDisabled={this.onVideoDisabled}
+        onVideoDisableWarning={this.onVideoDisableWarning}
+        onVideoDisableWarningLifted={this.onVideoDisableWarningLifted}
+        onVideoEnabled={this.onVideoEnabled}
         onVideoNetworkStats={
           this.props.eventHandlers?.videoNetworkStats
-            ? (event) => {
-                const eventData = getParsedStatsPayload(event.nativeEvent);
-                this.props.eventHandlers.videoNetworkStats(eventData);
-              }
+            ? this.onVideoNetworkStats
             : undefined
         }
         style={this.props.style}
-        {...this.state.publisherProperties}
+        {...publisherProperties}
       />
     ) : (
       <View style={this.getPrePermissionViewStyle()} />
