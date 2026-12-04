@@ -87,14 +87,6 @@ class Utils {
         return prop
     }
 
-    static func getPublisherId(_ publisher: OTPublisher) -> String {
-        let publisherIds = OTRN.sharedState.publishers.filter {
-            $0.value == publisher
-        }
-        guard let publisherId = publisherIds.first else { return "" }
-        return publisherId.key
-    }
-
     static func convertOTSubscriberVideoEventReasonToString(
         _ reason: OTSubscriberVideoEventReason
     ) -> String {

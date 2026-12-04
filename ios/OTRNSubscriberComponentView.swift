@@ -18,6 +18,8 @@ import React
         SubscriberNetworkStatsDelegateHandler?
     fileprivate var subscriberCaptionsDelegateHandler:
         SubscriberCaptionsDelegateHandler?
+    private var emitsAudioNetworkStats = false
+    private var emitsVideoNetworkStats = false
 
     @objc public var subscriberView: UIView {
         if let subscriberUIView = subscriberUIView {
@@ -121,8 +123,6 @@ import React
         }
 
         subscriber.rtcStatsReportDelegate = subscriberRtcStatsDelegateHandler
-        subscriber.audioLevelDelegate = subscriberAudioLevelDelegateHandler
-        subscriber.networkStatsDelegate = subscriberNetworkStatsDelegateHandler
         subscriber.captionsDelegate = subscriberCaptionsDelegateHandler
 
         subscriber.subscribeToAudio = Utils.sanitizeBooleanProperty(
@@ -160,6 +160,32 @@ import React
 
     @objc public func setSessionId(_ sessionId: String) {
         self.sessionId = sessionId
+    }
+
+    @objc public func setEmitAudioLevel(_ enabled: Bool) {
+        guard let streamId,
+            let subscriber = OTRN.sharedState.subscribers[streamId]
+        else { return }
+        subscriber.audioLevelDelegate = enabled
+            ? subscriberAudioLevelDelegateHandler : nil
+    }
+
+    @objc public func setEmitAudioNetworkStats(_ enabled: Bool) {
+        emitsAudioNetworkStats = enabled
+        updateNetworkStatsDelegate()
+    }
+
+    @objc public func setEmitVideoNetworkStats(_ enabled: Bool) {
+        emitsVideoNetworkStats = enabled
+        updateNetworkStatsDelegate()
+    }
+
+    private func updateNetworkStatsDelegate() {
+        guard let streamId,
+            let subscriber = OTRN.sharedState.subscribers[streamId]
+        else { return }
+        subscriber.networkStatsDelegate = emitsAudioNetworkStats || emitsVideoNetworkStats
+            ? subscriberNetworkStatsDelegateHandler : nil
     }
 
     @objc public func setStreamId(_ streamId: String) {

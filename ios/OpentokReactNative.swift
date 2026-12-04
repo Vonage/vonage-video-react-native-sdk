@@ -364,14 +364,15 @@ import React
     }
 
     @objc public func getSubscriberRtcStatsReport(_ sessionId: String) -> Void {
-        var error: OTError?
         guard let session = OTRN.sharedState.sessions[sessionId] else {
             return
         }
-        for subscriber in OTRN.sharedState.subscribers {
-            if let streamId = subscriber.value.stream?.streamId,
-               OTRN.sharedState.subscriberStreams[streamId] != nil {
-                subscriber.value.getRtcStatsReport(&error)
+        for subscriber in OTRN.sharedState.subscribers.values {
+            if let stream = subscriber.stream,
+               stream.session === session,
+               OTRN.sharedState.subscriberStreams[stream.streamId] != nil {
+                var error: OTError?
+                subscriber.getRtcStatsReport(&error)
                 if let error = error {
                     print("getSubscriberRtcStatsReport event_failure \(error.localizedDescription)")
                 }

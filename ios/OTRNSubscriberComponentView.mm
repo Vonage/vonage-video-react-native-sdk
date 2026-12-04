@@ -182,6 +182,9 @@ using namespace facebook::react;
     _emitAudioLevel = newViewProps.emitAudioLevel;
     _emitAudioNetworkStats = newViewProps.emitAudioNetworkStats;
     _emitVideoNetworkStats = newViewProps.emitVideoNetworkStats;
+    [_impl setEmitAudioLevel:_emitAudioLevel];
+    [_impl setEmitAudioNetworkStats:_emitAudioNetworkStats];
+    [_impl setEmitVideoNetworkStats:_emitVideoNetworkStats];
 
     [super updateProps:props oldProps:oldProps];
 }
