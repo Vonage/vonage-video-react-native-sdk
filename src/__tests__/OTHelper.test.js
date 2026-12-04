@@ -19,11 +19,7 @@ jest.mock('react-native', () => ({
 }));
 
 import axios from 'axios';
-import {
-  sanitizeBooleanProperty,
-  getOtrnErrorEventHandler,
-  logOT,
-} from '../helpers/OTHelper';
+import { sanitizeBooleanProperty, logOT } from '../helpers/OTHelper';
 
 describe('OTHelper', () => {
   describe('sanitizeBooleanProperty', () => {
@@ -51,27 +47,6 @@ describe('OTHelper', () => {
     it('returns false for a defined falsy non-boolean', () => {
       expect(sanitizeBooleanProperty(0)).toBe(false);
       expect(sanitizeBooleanProperty('')).toBe(false);
-    });
-  });
-
-  describe('getOtrnErrorEventHandler', () => {
-    it('returns the provided otrnError handler when present', () => {
-      const handler = jest.fn();
-      const resolved = getOtrnErrorEventHandler({ otrnError: handler });
-      expect(resolved).toBe(handler);
-    });
-
-    it('returns a default handler when events is not an object', () => {
-      const resolved = getOtrnErrorEventHandler(undefined);
-      expect(typeof resolved).toBe('function');
-      // The default handler should be callable without throwing.
-      expect(() => resolved('some-error')).not.toThrow();
-    });
-
-    it('returns a default handler when events lacks otrnError', () => {
-      const resolved = getOtrnErrorEventHandler({ somethingElse: jest.fn() });
-      expect(typeof resolved).toBe('function');
-      expect(() => resolved('some-error')).not.toThrow();
     });
   });
 

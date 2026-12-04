@@ -6,7 +6,7 @@ import OTRNSubscriber from './OTSubscriberNativeComponent';
 import OTContext from './contexts/OTContext';
 import { createTranslationLanguageResolver } from './helpers/language';
 
-const withParsedJsonStats = (nativeEvent) => {
+const withParsedRtcStats = (nativeEvent) => {
   if (!nativeEvent || typeof nativeEvent !== 'object') {
     return nativeEvent;
   }
@@ -59,9 +59,7 @@ export default class OTSubscriberView extends React.PureComponent {
   };
 
   onAudioNetworkStats = (event) => {
-    this.getEventHandlers().audioNetworkStats?.(
-      withParsedJsonStats(event.nativeEvent)
-    );
+    this.getEventHandlers().audioNetworkStats?.(event.nativeEvent);
   };
 
   onSubscriberConnected = (event) => {
@@ -98,7 +96,7 @@ export default class OTSubscriberView extends React.PureComponent {
 
   onRtcStatsReport = (event) => {
     this.getEventHandlers().rtcStatsReport?.(
-      withParsedJsonStats(event.nativeEvent)
+      withParsedRtcStats(event.nativeEvent)
     );
   };
 
@@ -111,9 +109,7 @@ export default class OTSubscriberView extends React.PureComponent {
   };
 
   onVideoNetworkStats = (event) => {
-    this.getEventHandlers().videoNetworkStats?.(
-      withParsedJsonStats(event.nativeEvent)
-    );
+    this.getEventHandlers().videoNetworkStats?.(event.nativeEvent);
   };
 
   render() {

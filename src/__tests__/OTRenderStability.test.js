@@ -124,4 +124,39 @@ describe('React render stability', () => {
     expect(first).not.toHaveBeenCalled();
     expect(second).toHaveBeenCalledWith({ reason: 'quality' });
   });
+
+  it('dispatches publisher network stats from the typed stats field', () => {
+    const audioNetworkStats = jest.fn();
+    const publisher = new OTPublisher({
+      eventHandlers: { audioNetworkStats },
+      properties: {},
+      style: {},
+    });
+    publisher.context = { sessionId: 'session' };
+    publisher.state = { ...publisher.state, permissionsGranted: true };
+    const stats = [{ audioPacketsReceived: 100, timestamp: 1234567890 }];
+
+    publisher.render().props.onAudioNetworkStats({ nativeEvent: { stats } });
+
+    expect(audioNetworkStats).toHaveBeenCalledWith(stats);
+  });
+
+  it('dispatches subscriber network stats without a compatibility transform', () => {
+    const audioNetworkStats = jest.fn();
+    const view = new OTSubscriberView({ streamId: 'stream-a' });
+    view.context = {
+      sessionId: 'session',
+      subscriberProperties: {},
+      streamProperties: {},
+      eventHandlers: { audioNetworkStats },
+    };
+    const nativeEvent = {
+      stream: { streamId: 'stream-a' },
+      stats: { audioPacketsReceived: 100, timestamp: 1234567890 },
+    };
+
+    view.render().props.onAudioNetworkStats({ nativeEvent });
+
+    expect(audioNetworkStats).toHaveBeenCalledWith(nativeEvent);
+  });
 });
