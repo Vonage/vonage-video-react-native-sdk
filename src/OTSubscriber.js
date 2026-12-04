@@ -1,4 +1,4 @@
-import React, { Component } from 'react';
+import React, { PureComponent } from 'react';
 import { View } from 'react-native';
 import PropTypes from 'prop-types';
 import { isEqual } from 'underscore';
@@ -11,15 +11,11 @@ import {
 } from './helpers/OTSessionHelper';
 import OTSubscriberView from './OTSubscriberView';
 
-import {
-  sanitizeProperties,
-  sanitizeStreamProperties,
-} from './helpers/OTSubscriberHelper';
+import { sanitizeStreamProperties } from './helpers/OTSubscriberHelper';
 
 import OTContext from './contexts/OTContext';
 
-export default class OTSubscriber extends Component {
-
+export default class OTSubscriber extends PureComponent {
   constructor(props, context) {
     super(props, context);
     let initialStreams = [...getStreams(this.context.sessionId)];
@@ -30,14 +26,60 @@ export default class OTSubscriber extends Component {
         }
       });
     }
-    sanitizeStreamProperties(props.streamProperties);
     this.state = {
       streams: initialStreams,
-      properties: props.properties,
-      streamProperties: props.streamProperties,
-      subscribeToSelf: props.subscribeToSelf || false,
     };
+    this.streamPropertiesInput = props.streamProperties;
+    this.sanitizedStreamProperties = this.sanitizeStreamProperties(
+      props.streamProperties
+    );
     this.initComponent();
+  }
+
+  sanitizeStreamProperties(streamProperties) {
+    const sanitized = Object.fromEntries(
+      Object.entries(streamProperties ?? {}).map(([streamId, properties]) => [
+        streamId,
+        { ...properties },
+      ])
+    );
+    sanitizeStreamProperties(sanitized);
+    return sanitized;
+  }
+
+  getStreamProperties() {
+    if (this.streamPropertiesInput === this.props.streamProperties) {
+      return this.sanitizedStreamProperties;
+    }
+
+    const next = this.sanitizeStreamProperties(this.props.streamProperties);
+    this.streamPropertiesInput = this.props.streamProperties;
+    if (!isEqual(this.sanitizedStreamProperties, next)) {
+      this.sanitizedStreamProperties = next;
+    }
+    return this.sanitizedStreamProperties;
+  }
+
+  getContextValue() {
+    const streamProperties = this.getStreamProperties();
+    const sessionId = this.context.sessionId;
+    if (
+      !this.contextValue ||
+      this.contextValue.sessionId !== sessionId ||
+      this.contextValue.subscriberProperties !== this.props.properties ||
+      this.contextValue.streamProperties !== streamProperties ||
+      this.contextValue.eventHandlers !== this.props.eventHandlers ||
+      this.contextValue.style !== this.props.style
+    ) {
+      this.contextValue = {
+        sessionId,
+        subscriberProperties: this.props.properties,
+        streamProperties,
+        eventHandlers: this.props.eventHandlers,
+        style: this.props.style,
+      };
+    }
+    return this.contextValue;
   }
 
   initComponent = () => {
@@ -68,23 +110,6 @@ export default class OTSubscriber extends Component {
     );
   };
 
-  componentDidUpdate() {
-    const { streamProperties, properties } = this.props;
-    if (!isEqual(this.state.properties, properties)) {
-      sanitizeProperties(properties);
-      this.setState((prevState) => ({
-        properties,
-      }));
-    }
-
-    if (!isEqual(this.state.streamProperties, streamProperties)) {
-      sanitizeStreamProperties(streamProperties);
-      this.setState((prevState) => ({
-        streamProperties,
-      }));
-    }
-  }
-
   publisherStreamCreatedHandler = (stream) => {
     if (this.props.subscribeToSelf) {
       this.streamCreatedHandler(stream);
@@ -100,9 +125,12 @@ export default class OTSubscriber extends Component {
     });
   };
   streamDestroyedHandler = (stream) => {
-    this.setState((prevState) => ({
-      streams: prevState.streams.filter((item) => item !== stream.streamId),
-    }));
+    this.setState((prevState) => {
+      const streams = prevState.streams.filter(
+        (item) => item !== stream.streamId
+      );
+      return streams.length === prevState.streams.length ? null : { streams };
+    });
   };
 
   subscriberConnectedHandler = (event) => {
@@ -110,7 +138,7 @@ export default class OTSubscriber extends Component {
   };
 
   publisherStreamDestroyedHandler = (stream) => {
-    if (this.state.subscribeToSelf) {
+    if (this.props.subscribeToSelf) {
       const streamId = stream.streamId ?? stream.nativeEvent?.streamId;
       this.streamDestroyedHandler({ streamId });
     }
@@ -148,13 +176,7 @@ export default class OTSubscriber extends Component {
   }
 
   render() {
-    const contextValue = {
-      sessionId: this.context.sessionId,
-      subscriberProperties: this.state.properties,
-      streamProperties: this.state.streamProperties,
-      eventHandlers: this.props.eventHandlers,
-      style: this.props.style,
-    };
+    const contextValue = this.getContextValue();
 
     // `children` is a render-prop function. Only invoke it when it actually is
     // one; any other value (undefined, or element children passed by mistake)

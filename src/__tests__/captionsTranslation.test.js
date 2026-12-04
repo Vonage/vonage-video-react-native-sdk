@@ -94,20 +94,14 @@ describe('OTPublisher inputLanguage', () => {
       ...OTPublisher.defaultProps,
       properties,
     });
-    publisher.setState = (update) => {
-      const next =
-        typeof update === 'function' ? update(publisher.state) : update;
-      publisher.state = { ...publisher.state, ...next };
-    };
     const update = (nextProperties) => {
       publisher.props = { ...publisher.props, properties: nextProperties };
-      publisher.componentDidUpdate();
-      return publisher.state.publisherProperties.inputLanguage;
+      return publisher.getCurrentPublisherProperties().inputLanguage;
     };
     return {
-      initial: publisher.state.publisherProperties.inputLanguage,
+      initial: publisher.getCurrentPublisherProperties().inputLanguage,
       update,
-      current: () => publisher.state.publisherProperties,
+      current: () => publisher.getCurrentPublisherProperties(),
     };
   };
 
