@@ -6,6 +6,7 @@ import React
 @objc public class OTRNSubscriberImpl: NSObject {
     private var sessionId: String?
     private var streamId: String?
+    private var subscriber: OTSubscriber?
     fileprivate weak var strictUIViewContainer:
         OTRNSubscriberComponentView?
     fileprivate var subscriberDelegateHandler: SubscriberDelegateHandler?
@@ -147,6 +148,7 @@ import React
             ])
             return
         }
+        self.subscriber = subscriber
         OTRN.sharedState.subscribers.updateValue(subscriber, forKey: streamId)
 
         if let audioVolume = properties["audioVolume"] as? Double {
@@ -283,26 +285,35 @@ import React
         // onStreamPropertyChanged for a live stream. They are correctly released in
         // session(_:streamDestroyed:), which is tied to the stream's actual lifecycle.
 
-        guard let streamId = self.streamId,
-            let subscriber = OTRN.sharedState.subscribers[streamId]
-        else {
-            // Reset state regardless of whether subscriber exists.
-            // Previous early return prevented this, creating state leaks.
-            self.streamId = ""
-            self.subscriberUIView = nil
-            return
+        let ownedSubscriber = subscriber
+        if let streamId, let ownedSubscriber {
+            let registeredSubscriber = OTRN.sharedState.subscribers[streamId]
+            let ownsRegistryEntry = registeredSubscriber === ownedSubscriber
+            let isObsoleteInstance = registeredSubscriber != nil && !ownsRegistryEntry
+
+            if ownsRegistryEntry {
+                OTRN.sharedState.subscribers.removeValue(forKey: streamId)
+            }
+            if ownsRegistryEntry || isObsoleteInstance,
+                let sessionId,
+                let session = OTRN.sharedState.sessions[sessionId]
+            {
+                var error: OTError?
+                session.unsubscribe(ownedSubscriber, error: &error)
+            }
+
+            ownedSubscriber.view?.removeFromSuperview()
+            ownedSubscriber.delegate = nil
+            ownedSubscriber.audioLevelDelegate = nil
+            ownedSubscriber.networkStatsDelegate = nil
+            ownedSubscriber.rtcStatsReportDelegate = nil
+            ownedSubscriber.captionsDelegate = nil
         }
 
-        subscriber.view?.removeFromSuperview()
-        subscriber.delegate = nil
-        subscriber.audioLevelDelegate = nil
-        subscriber.networkStatsDelegate = nil
-        subscriber.rtcStatsReportDelegate = nil
-        subscriber.captionsDelegate = nil
-        OTRN.sharedState.subscribers.removeValue(forKey: streamId)
-        self.sessionId = ""
-        self.streamId = ""
-        self.subscriberUIView = nil
+        subscriber = nil
+        sessionId = nil
+        streamId = nil
+        subscriberUIView = nil
     }
 }
 

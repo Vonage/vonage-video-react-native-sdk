@@ -124,6 +124,12 @@ class OTRNSubscriber : FrameLayout, SubscriberListener,
         return buildStreamMapFromCacheEntry(cache)
     }
 
+    private fun isCurrentSubscriber(callbackSubscriber: SubscriberKit?): Boolean {
+        val safeStreamId = streamId ?: return false
+        val current = sharedState.getSubscribers()[safeStreamId] ?: return false
+        return current === callbackSubscriber && current === subscriber
+    }
+
     constructor(context: Context) : super(context) {
         configureComponent()
     }
@@ -179,6 +185,48 @@ class OTRNSubscriber : FrameLayout, SubscriberListener,
         // Remove registration to avoid stale references after detach/recycle.
         streamId?.let { unregisterRefreshListener(it, this) }
         super.onDetachedFromWindow()
+    }
+
+    fun cleanup() {
+        val safeStreamId = streamId
+        safeStreamId?.let { unregisterRefreshListener(it, this) }
+
+        val target = subscriber
+        if (target != null && safeStreamId != null) {
+            val current = sharedState.getSubscribers()[safeStreamId]
+            if (current === target) {
+                sharedState.getSubscribers().remove(safeStreamId, target)
+                releaseSubscriber(target)
+            } else if (current != null) {
+                // A recycled view must not remove a newer subscriber registered
+                // for the same stream, but it still owns its obsolete instance.
+                releaseSubscriber(target)
+            }
+            // A null registry entry means the module removal path already
+            // unsubscribed and destroyed this instance.
+        }
+
+        removeAllViews()
+        subscriber = null
+        session = null
+        stream = null
+        sessionId = null
+        streamId = null
+        props = null
+        streamCache.set(null)
+    }
+
+    private fun releaseSubscriber(target: Subscriber) {
+        target.setSubscriberListener(null)
+        target.setRtcStatsReportListener(null)
+        target.setCaptionsListener(null)
+        target.setAudioStatsListener(null)
+        target.setVideoStatsListener(null)
+        target.setVideoListener(null)
+        target.setStreamListener(null)
+        target.setAudioLevelListener(null)
+        target.session?.unsubscribe(target)
+        target.destroy()
     }
 
     private fun configureComponent() {
@@ -361,6 +409,7 @@ class OTRNSubscriber : FrameLayout, SubscriberListener,
     }
 
     override fun onConnected(subscriber: SubscriberKit) {
+        if (!isCurrentSubscriber(subscriber)) return
         val payload =
             Arguments.createMap().apply {
                 putMap("stream", buildStreamMapFromCache())
@@ -369,6 +418,7 @@ class OTRNSubscriber : FrameLayout, SubscriberListener,
     }
 
     override fun onDisconnected(subscriber: SubscriberKit) {
+        if (!isCurrentSubscriber(subscriber)) return
         val stream = buildStreamMapFromCache()
         val payload =
             Arguments.createMap().apply {
@@ -378,6 +428,7 @@ class OTRNSubscriber : FrameLayout, SubscriberListener,
     }
 
     override fun onError(subscriber: SubscriberKit, opentokError: OpentokError) {
+        if (!isCurrentSubscriber(subscriber)) return
         val stream = buildStreamMapFromCache()
         val error = EventUtils.prepareJSErrorMap(opentokError)
         val payload =
@@ -389,6 +440,7 @@ class OTRNSubscriber : FrameLayout, SubscriberListener,
     }
 
     override fun onRtcStatsReport(subscriber: SubscriberKit, jsonArrayOfReports: String) {
+        if (!isCurrentSubscriber(subscriber)) return
         val stream = buildStreamMapFromCache()
         val payload =
             Arguments.createMap().apply {
@@ -399,7 +451,7 @@ class OTRNSubscriber : FrameLayout, SubscriberListener,
     }
 
     override fun onAudioLevelUpdated(subscriber: SubscriberKit?, audioLevel: Float) {
-        if (!emitAudioLevel) return
+        if (!emitAudioLevel || !isCurrentSubscriber(subscriber)) return
 
         val payload =
             Arguments.createMap().apply {
@@ -410,6 +462,7 @@ class OTRNSubscriber : FrameLayout, SubscriberListener,
     }
 
     override fun onCaptionText(subscriber: SubscriberKit?, text: String?, isFinal: Boolean) {
+        if (!isCurrentSubscriber(subscriber)) return
         val stream = buildStreamMapFromCache()
         val payload =
             Arguments.createMap().apply {
@@ -424,7 +477,7 @@ class OTRNSubscriber : FrameLayout, SubscriberListener,
         subscriber: SubscriberKit?,
         stats: SubscriberKit.SubscriberAudioStats?
     ) {
-        if (!emitAudioNetworkStats) return
+        if (!emitAudioNetworkStats || !isCurrentSubscriber(subscriber)) return
 
         val audioStats = EventUtils.prepareAudioNetworkStats(stats)
 
@@ -440,7 +493,7 @@ class OTRNSubscriber : FrameLayout, SubscriberListener,
         subscriber: SubscriberKit?,
         stats: SubscriberKit.SubscriberVideoStats?
     ) {
-        if (!emitVideoNetworkStats) return
+        if (!emitVideoNetworkStats || !isCurrentSubscriber(subscriber)) return
 
         val videoStats = EventUtils.prepareSubscriberVideoNetworkStats(stats)
 
@@ -453,6 +506,7 @@ class OTRNSubscriber : FrameLayout, SubscriberListener,
     }
 
     override fun onVideoDataReceived(subscriber: SubscriberKit?) {
+        if (!isCurrentSubscriber(subscriber)) return
         val stream = buildStreamMapFromCache()
         val payload =
             Arguments.createMap().apply {
@@ -462,6 +516,7 @@ class OTRNSubscriber : FrameLayout, SubscriberListener,
     }
 
     override fun onVideoDisabled(subscriber: SubscriberKit?, reason: String?) {
+        if (!isCurrentSubscriber(subscriber)) return
         val payload =
             Arguments.createMap().apply {
                 putMap("stream", buildStreamMapFromCache())
@@ -471,6 +526,7 @@ class OTRNSubscriber : FrameLayout, SubscriberListener,
     }
 
     override fun onVideoEnabled(subscriber: SubscriberKit?, reason: String?) {
+        if (!isCurrentSubscriber(subscriber)) return
         val payload =
             Arguments.createMap().apply {
                 putMap("stream", buildStreamMapFromCache())
@@ -480,6 +536,7 @@ class OTRNSubscriber : FrameLayout, SubscriberListener,
     }
 
     override fun onVideoDisableWarning(subscriber: SubscriberKit?) {
+        if (!isCurrentSubscriber(subscriber)) return
         val stream = buildStreamMapFromCache()
         val payload =
             Arguments.createMap().apply {
@@ -489,6 +546,7 @@ class OTRNSubscriber : FrameLayout, SubscriberListener,
     }
 
     override fun onVideoDisableWarningLifted(subscriber: SubscriberKit?) {
+        if (!isCurrentSubscriber(subscriber)) return
         val stream = buildStreamMapFromCache()
         val payload =
             Arguments.createMap().apply {
@@ -498,6 +556,7 @@ class OTRNSubscriber : FrameLayout, SubscriberListener,
     }
 
     override fun onReconnected(subscriber: SubscriberKit?) {
+        if (!isCurrentSubscriber(subscriber)) return
         val payload =
             Arguments.createMap().apply {
                 putMap("stream", buildStreamMapFromCache())

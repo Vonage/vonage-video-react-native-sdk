@@ -18,8 +18,80 @@ jest.mock('../helpers/OTSessionHelper', () => ({
 import OTPublisher from '../OTPublisher';
 import OTSubscriber from '../OTSubscriber';
 import OTSubscriberView from '../OTSubscriberView';
+import {
+  addEventListener,
+  removeEventListener,
+} from '../helpers/OTSessionHelper';
 
 describe('React render stability', () => {
+  it('registers subscriber listeners only after commit and removes the captured session', () => {
+    jest.clearAllMocks();
+    const subscriber = new OTSubscriber(
+      {
+        properties: {},
+        eventHandlers: {},
+        streamProperties: {},
+        style: {},
+        containerStyle: {},
+        subscribeToSelf: false,
+      },
+      { sessionId: 'session-a' }
+    );
+    subscriber.context = { sessionId: 'session-a' };
+
+    expect(addEventListener).not.toHaveBeenCalled();
+
+    subscriber.componentDidMount();
+    expect(addEventListener).toHaveBeenCalledTimes(5);
+    expect(addEventListener).toHaveBeenCalledWith(
+      'session-a',
+      'streamCreated',
+      subscriber.streamCreatedHandler
+    );
+
+    subscriber.context = { sessionId: 'session-b' };
+    subscriber.componentWillUnmount();
+    expect(removeEventListener).toHaveBeenCalledTimes(5);
+    expect(removeEventListener).toHaveBeenCalledWith(
+      'session-a',
+      'streamCreated',
+      subscriber.streamCreatedHandler
+    );
+  });
+
+  it('moves subscriber listeners when the session context changes', () => {
+    jest.clearAllMocks();
+    const subscriber = new OTSubscriber(
+      {
+        properties: {},
+        eventHandlers: {},
+        streamProperties: {},
+        style: {},
+        containerStyle: {},
+        subscribeToSelf: false,
+      },
+      { sessionId: 'session-a' }
+    );
+    subscriber.context = { sessionId: 'session-a' };
+    subscriber.componentDidMount();
+    subscriber.setState = jest.fn();
+
+    subscriber.context = { sessionId: 'session-b' };
+    subscriber.componentDidUpdate();
+
+    expect(removeEventListener).toHaveBeenCalledWith(
+      'session-a',
+      'streamCreated',
+      subscriber.streamCreatedHandler
+    );
+    expect(addEventListener).toHaveBeenCalledWith(
+      'session-b',
+      'streamCreated',
+      subscriber.streamCreatedHandler
+    );
+    expect(subscriber.setState).toHaveBeenCalledWith({ streams: [] });
+  });
+
   it('derives publisher properties without mirrored state or a second update', () => {
     const publisher = new OTPublisher({
       eventHandlers: {},

@@ -243,17 +243,20 @@ import React
     }
 
     @objc public func removeSubscriber(_ sessionId: String, streamId: String) {
-        var error: OTError?
-
-        guard let session = OTRN.sharedState.sessions[sessionId] else {
+        guard let subscriber = OTRN.sharedState.subscribers.removeValue(forKey: streamId) else {
             return
         }
 
-        guard let subscriber = OTRN.sharedState.subscribers[streamId] else {
-            return
-        }
+        subscriber.delegate = nil
+        subscriber.audioLevelDelegate = nil
+        subscriber.networkStatsDelegate = nil
+        subscriber.rtcStatsReportDelegate = nil
+        subscriber.captionsDelegate = nil
 
-        session.unsubscribe(subscriber, error: &error)
+        if let session = OTRN.sharedState.sessions[sessionId] {
+            var error: OTError?
+            session.unsubscribe(subscriber, error: &error)
+        }
     }
 
     @objc public func forceMuteAll(

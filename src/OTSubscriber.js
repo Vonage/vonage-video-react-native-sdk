@@ -18,22 +18,25 @@ import OTContext from './contexts/OTContext';
 export default class OTSubscriber extends PureComponent {
   constructor(props, context) {
     super(props, context);
-    let initialStreams = [...getStreams(this.context.sessionId)];
-    if (props.subscribeToSelf) {
-      getPublisherStreams(this.context.sessionId).forEach((streamId) => {
-        if (!initialStreams.includes(streamId)) {
-          initialStreams.push(streamId);
-        }
-      });
-    }
     this.state = {
-      streams: initialStreams,
+      streams: this.getInitialStreams(context.sessionId, props.subscribeToSelf),
     };
     this.streamPropertiesInput = props.streamProperties;
     this.sanitizedStreamProperties = this.sanitizeStreamProperties(
       props.streamProperties
     );
-    this.initComponent();
+  }
+
+  getInitialStreams(sessionId, subscribeToSelf) {
+    const initialStreams = [...getStreams(sessionId)];
+    if (subscribeToSelf) {
+      getPublisherStreams(sessionId).forEach((streamId) => {
+        if (!initialStreams.includes(streamId)) {
+          initialStreams.push(streamId);
+        }
+      });
+    }
+    return initialStreams;
   }
 
   sanitizeStreamProperties(streamProperties) {
@@ -82,32 +85,76 @@ export default class OTSubscriber extends PureComponent {
     return this.contextValue;
   }
 
-  initComponent = () => {
+  componentDidMount() {
+    this.registerEventListeners(this.context.sessionId);
+  }
+
+  componentDidUpdate() {
+    const sessionId = this.context.sessionId;
+    if (this.eventSessionId === sessionId) return;
+
+    this.unregisterEventListeners();
+    this.registerEventListeners(sessionId);
+    this.setState({
+      streams: this.getInitialStreams(sessionId, this.props.subscribeToSelf),
+    });
+  }
+
+  registerEventListeners = (sessionId) => {
+    this.eventSessionId = sessionId;
     addEventListener(
-      this.context.sessionId,
+      sessionId,
       'streamCreated',
       this.streamCreatedHandler
     );
     addEventListener(
-      this.context.sessionId,
+      sessionId,
       'publisherStreamCreated',
       this.publisherStreamCreatedHandler
     );
     addEventListener(
-      this.context.sessionId,
+      sessionId,
       'publisherStreamDestroyed',
       this.publisherStreamDestroyedHandler
     );
     addEventListener(
-      this.context.sessionId,
+      sessionId,
       'streamDestroyed',
       this.streamDestroyedHandler
     );
     addEventListener(
-      this.context.sessionId,
+      sessionId,
       'subscriberConnected',
       this.subscriberConnectedHandler
     );
+  };
+
+  unregisterEventListeners = () => {
+    const sessionId = this.eventSessionId;
+    if (!sessionId) return;
+
+    removeEventListener(sessionId, 'streamCreated', this.streamCreatedHandler);
+    removeEventListener(
+      sessionId,
+      'publisherStreamCreated',
+      this.publisherStreamCreatedHandler
+    );
+    removeEventListener(
+      sessionId,
+      'publisherStreamDestroyed',
+      this.publisherStreamDestroyedHandler
+    );
+    removeEventListener(
+      sessionId,
+      'streamDestroyed',
+      this.streamDestroyedHandler
+    );
+    removeEventListener(
+      sessionId,
+      'subscriberConnected',
+      this.subscriberConnectedHandler
+    );
+    this.eventSessionId = undefined;
   };
 
   publisherStreamCreatedHandler = (stream) => {
@@ -148,31 +195,7 @@ export default class OTSubscriber extends PureComponent {
   }
 
   componentWillUnmount() {
-    removeEventListener(
-      this.context.sessionId,
-      'streamCreated',
-      this.streamCreatedHandler
-    );
-    removeEventListener(
-      this.context.sessionId,
-      'publisherStreamCreated',
-      this.publisherStreamCreatedHandler
-    );
-    removeEventListener(
-      this.context.sessionId,
-      'publisherStreamDestroyed',
-      this.publisherStreamDestroyedHandler
-    );
-    removeEventListener(
-      this.context.sessionId,
-      'streamDestroyed',
-      this.streamDestroyedHandler
-    );
-    removeEventListener(
-      this.context.sessionId,
-      'subscriberConnected',
-      this.subscriberConnectedHandler
-    );
+    this.unregisterEventListeners();
   }
 
   render() {
