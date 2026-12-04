@@ -149,6 +149,12 @@ export type SubscriberAudioNetworkStatsEvent = {
   timestamp?: number;
 };
 
+/** @deprecated Android-only flat payload; use the nested `stats` field. */
+type SubscriberAudioNetworkStatsFlatPayload = SubscriberAudioNetworkStatsEvent;
+
+/** @deprecated Android-only flat payload; use the nested `stats` field. */
+type SubscriberVideoNetworkStatsFlatPayload = VideoNetworkStatsEvent;
+
 /**
  * Payload shape for subscriber RTC stats reports.
  * `jsonStats` is the canonical transport field from native.
@@ -157,38 +163,6 @@ export type SubscriberAudioNetworkStatsEvent = {
 export type SubscriberRtcStatsReportPayload = SubscriberRTCStatsReportEvent & {
   /** Parsed subscriber RTC stats report data. */
   stats?: unknown;
-};
-
-/**
- * Android-only flat shape of the subscriber `audioNetworkStats` payload (iOS never sends it).
- * Same shape as `SubscriberAudioNetworkStatsEvent`.
- */
-type SubscriberAudioNetworkStatsFlatPayload = {
-  /** @deprecated Android-only flat field; use `stats.audioPacketsLost`. */
-  audioPacketsLost: number;
-  /** @deprecated Android-only flat field; use `stats.audioPacketsReceived`. */
-  audioPacketsReceived: number;
-  /** @deprecated Android-only flat field; use `stats.audioBytesReceived`. */
-  audioBytesReceived: number;
-  /** @deprecated Android-only flat field; use `stats.timestamp`. */
-  timestamp?: number;
-};
-
-/**
- * Android-only flat shape of the subscriber `videoNetworkStats` payload (iOS never sends it).
- * Same shape as `VideoNetworkStatsEvent`.
- */
-type SubscriberVideoNetworkStatsFlatPayload = {
-  /** @deprecated Android-only flat field; use `stats.senderStats`. */
-  senderStats?: SenderStats;
-  /** @deprecated Android-only flat field; use `stats.videoBytesReceived`. */
-  videoBytesReceived: number;
-  /** @deprecated Android-only flat field; use `stats.videoPacketsLost`. */
-  videoPacketsLost: number;
-  /** @deprecated Android-only flat field; use `stats.videoPacketsReceived`. */
-  videoPacketsReceived: number;
-  /** @deprecated Android-only flat field; use `stats.timestamp`. */
-  timestamp: number;
 };
 
 export type SubscriberCaptionReceivedEvent = {
@@ -266,7 +240,7 @@ export type PublisherPermissionsErrorEvent = {
 
 export type OTPublisherEventHandlers = {
   audioLevel?: CallbackWithParam<{ audioLevel: number }>;
-  audioNetworkStats?: CallbackWithParam<PublisherAudioNetworkStats[] | unknown>;
+  audioNetworkStats?: CallbackWithParam<PublisherAudioNetworkStats[]>;
   error?: CallbackWithParam<ErrorEvent | PublisherPermissionsErrorEvent | unknown>;
   muteForced?: Callback;
   /** @deprecated Never emitted by the SDK; listen to `error` instead. */
@@ -278,7 +252,7 @@ export type OTPublisherEventHandlers = {
   videoDisableWarning?: CallbackWithParam<unknown>;
   videoDisableWarningLifted?: CallbackWithParam<unknown>;
   videoEnabled?: CallbackWithParam<{ reason: string }>;
-  videoNetworkStats?: CallbackWithParam<PublisherVideoNetworkStats[] | unknown>;
+  videoNetworkStats?: CallbackWithParam<PublisherVideoNetworkStats[]>;
 };
 
 export type OTSubscriberProperties = {
@@ -308,10 +282,7 @@ export type OTSubscriberProperties = {
 
 export type OTSubscriberEventHandlers = {
   audioLevel?: CallbackWithParam<SubscriberAudioLevelEvent>;
-  /**
-   * Preferred shape includes parsed `event.stats` when available.
-   * The flat fallback shape is deprecated (Android-only).
-   */
+  /** Native typed network statistics; the flat Android payload remains as a deprecated fallback. */
   audioNetworkStats?: CallbackWithParam<
     | (SubscriberAudioStatsEvent & { stats?: SubscriberAudioNetworkStatsEvent })
     | SubscriberAudioNetworkStatsFlatPayload
@@ -333,10 +304,7 @@ export type OTSubscriberEventHandlers = {
   videoDisableWarning?: CallbackWithParam<SubscriberStreamEvent>;
   videoDisableWarningLifted?: CallbackWithParam<SubscriberStreamEvent>;
   videoEnabled?: CallbackWithParam<VideoEnabledEvent>;
-  /**
-   * Preferred shape includes parsed `event.stats` when available.
-   * The flat fallback shape is deprecated (Android-only).
-   */
+  /** Native typed network statistics; the flat Android payload remains as a deprecated fallback. */
   videoNetworkStats?: CallbackWithParam<
     | (SubscriberVideoNetworkStatsEvent & { stats?: VideoNetworkStatsEvent })
     | SubscriberVideoNetworkStatsFlatPayload

@@ -467,10 +467,9 @@ class OTRNPublisher : FrameLayout, PublisherListener,
             audioStats.putDouble("timestamp", stat.startTime) // matches iOS key and TS spec
             statsArray.pushMap(audioStats)
         }
-        val serializedStats = statsArray.toString()
         val payload =
             Arguments.createMap().apply {
-                putString("jsonStats", serializedStats) // matches iOS/codegen
+                putArray("stats", statsArray)
             }
         emitOpenTokEvent("onAudioNetworkStats", payload)
     }
@@ -499,10 +498,9 @@ class OTRNPublisher : FrameLayout, PublisherListener,
                 audioStats.putDouble("timestamp", stat.startTime) // matches iOS key and TS spec
                 statsArrayMap.pushMap(audioStats)
             }
-            val serializedStats = statsArrayMap.toString()
             val payload =
                 Arguments.createMap().apply {
-                    putString("jsonStats", serializedStats) // matches iOS/codegen
+                    putArray("stats", statsArrayMap)
                 }
             emitOpenTokEvent("onVideoNetworkStats", payload)
         }

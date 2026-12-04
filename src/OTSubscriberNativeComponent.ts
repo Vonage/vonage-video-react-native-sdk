@@ -32,11 +32,18 @@ export interface StreamErrorEvent extends StreamEvent {
 export type EmptyEvent = {};
 
 export interface SubscriberVideoNetworkStatsEvent extends StreamEvent {
-  jsonStats: string; // JSON string containing all video stats
+  // UnsafeMixed preserves the optional senderStats member. The public callback
+  // is typed as VideoNetworkStatsEvent in types.ts.
+  stats: CodegenTypes.UnsafeMixed;
 }
 
 export interface SubscriberAudioStatsEvent extends StreamEvent {
-  jsonStats: string; // JSON string containing all audio stats
+  stats: {
+    audioPacketsLost: CodegenTypes.Double;
+    audioBytesReceived: CodegenTypes.Double;
+    audioPacketsReceived: CodegenTypes.Double;
+    timestamp: CodegenTypes.Double;
+  };
 }
 
 export interface SubscriberAudioLevelEvent extends StreamEvent {

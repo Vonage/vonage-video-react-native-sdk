@@ -673,14 +673,9 @@ private final class PublisherNetworkStatsDelegateHandler: NSObject,
                 "timestamp": stat.timestamp,
             ]
         }
-        guard
-            let jsonData = try? JSONSerialization.data(withJSONObject: statsArray),
-            let jsonString = String(data: jsonData, encoding: .utf8)
-        else { return }
-
-        MainThread.run(publisher, jsonString) { [self] publisher, jsonString in
+        MainThread.run(publisher, statsArray) { [self] publisher, statsArray in
             guard let impl, impl.isCurrentPublisher(publisher) else { return }
-            impl.strictUIViewContainer?.handleAudioNetworkStats(jsonString)
+            impl.strictUIViewContainer?.handleAudioNetworkStats(statsArray)
         }
     }
 
@@ -698,14 +693,9 @@ private final class PublisherNetworkStatsDelegateHandler: NSObject,
                 "timestamp": stat.timestamp,
             ]
         }
-        guard
-            let jsonData = try? JSONSerialization.data(withJSONObject: statsArray),
-            let jsonString = String(data: jsonData, encoding: .utf8)
-        else { return }
-
-        MainThread.run(publisher, jsonString) { [self] publisher, jsonString in
+        MainThread.run(publisher, statsArray) { [self] publisher, statsArray in
             guard let impl, impl.isCurrentPublisher(publisher) else { return }
-            impl.strictUIViewContainer?.handleVideoNetworkStats(jsonString)
+            impl.strictUIViewContainer?.handleVideoNetworkStats(statsArray)
         }
     }
 }

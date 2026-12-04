@@ -4,8 +4,8 @@
 - (void)handleStreamDestroyed:(NSDictionary *)eventData;
 - (void)handleError:(NSDictionary *)eventData;
 - (void)handleAudioLevel:(float)audioLevel;
-- (void)handleAudioNetworkStats:(NSString *)jsonString;
-- (void)handleVideoNetworkStats:(NSString *)jsonString;
+- (void)handleAudioNetworkStats:(NSArray<NSDictionary *> *)stats;
+- (void)handleVideoNetworkStats:(NSArray<NSDictionary *> *)stats;
 - (void)handleMuteForced;
 - (void)handleRtcStatsReport:(NSString *)jsonString;
 - (void)handleVideoDisableWarning;

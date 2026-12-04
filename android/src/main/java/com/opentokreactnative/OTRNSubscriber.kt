@@ -8,7 +8,6 @@ import android.widget.FrameLayout;
 import com.facebook.react.bridge.Arguments
 import com.facebook.react.bridge.WritableMap
 import com.facebook.react.uimanager.ReactStylesDiffMap
-import org.json.JSONObject
 import com.facebook.react.uimanager.ThemedReactContext
 import com.facebook.react.uimanager.UIManagerHelper
 import com.facebook.react.uimanager.common.UIManagerType
@@ -432,20 +431,18 @@ class OTRNSubscriber : FrameLayout, SubscriberListener,
         val audioBytesReceived = stats?.audioBytesReceived?.toDouble() ?: 0.0
         val timeStamp = stats?.timeStamp?.toDouble() ?: 0.0
 
-        // Serialize stats to JSON string to match iOS Fabric event pattern.
-        // iOS sends { stream, jsonStats } where jsonStats is a JSON string.
-        val jsonStats = JSONObject().apply {
-            put("audioPacketsLost", audioPacketsLost)
-            put("audioPacketsReceived", audioPacketsReceived)
-            put("audioBytesReceived", audioBytesReceived)
-            put("timestamp", timeStamp)   // matches iOS field name
-        }.toString()
+        val audioStats = Arguments.createMap().apply {
+            putDouble("audioPacketsLost", audioPacketsLost)
+            putDouble("audioPacketsReceived", audioPacketsReceived)
+            putDouble("audioBytesReceived", audioBytesReceived)
+            putDouble("timestamp", timeStamp)
+        }
 
         val stream = buildStreamMapFromCache()
         val payload = Arguments.createMap().apply {
-            putString("jsonStats", jsonStats)     // matches iOS key, consumed by JS deserializer
-            putMap("stream", stream)              // matches iOS structure
-            // Deprecated: flat fields are Android-only (iOS never sends them); JS reads `stats`.
+            putMap("stats", audioStats)
+            putMap("stream", stream)
+            // Preserve the deprecated Android-only flat fields for compatibility.
             putDouble("audioPacketsLost", audioPacketsLost)
             putDouble("audioPacketsReceived", audioPacketsReceived)
             putDouble("audioBytesReceived", audioBytesReceived)
@@ -465,26 +462,24 @@ class OTRNSubscriber : FrameLayout, SubscriberListener,
         val videoPacketsReceived = stats?.videoPacketsReceived ?: 0
         val timeStamp = stats?.timeStamp ?: 0.0
 
-        // Serialize stats to JSON string to match iOS Fabric event pattern.
-        // iOS sends { stream, jsonStats } where jsonStats is a JSON string.
-        val statsJson = JSONObject().apply {
-            put("videoPacketsLost", videoPacketsLost)
-            put("videoBytesReceived", videoBytesReceived)
-            put("videoPacketsReceived", videoPacketsReceived)
-            put("timestamp", timeStamp)
+        val videoStats = Arguments.createMap().apply {
+            putInt("videoPacketsLost", videoPacketsLost)
+            putInt("videoBytesReceived", videoBytesReceived)
+            putInt("videoPacketsReceived", videoPacketsReceived)
+            putDouble("timestamp", timeStamp)
             stats?.senderStats?.let { sender ->
-                put("senderStats", JSONObject().apply {
-                    put("connectionMaxAllocatedBitrate", sender.connectionMaxAllocatedBitrate)
-                    put("connectionEstimatedBandwidth", sender.connectionEstimatedBandwidth)
+                putMap("senderStats", Arguments.createMap().apply {
+                    putDouble("connectionMaxAllocatedBitrate", sender.connectionMaxAllocatedBitrate.toDouble())
+                    putDouble("connectionEstimatedBandwidth", sender.connectionEstimatedBandwidth.toDouble())
                 })
             }
         }
 
         val stream = buildStreamMapFromCache()
         val payload = Arguments.createMap().apply {
-            putString("jsonStats", statsJson.toString()) // matches iOS key, consumed by JS deserializer
-            putMap("stream", stream)                     // matches iOS structure
-            // Deprecated: flat fields are Android-only (iOS never sends them); JS reads `stats`.
+            putMap("stats", videoStats)
+            putMap("stream", stream)
+            // Preserve the deprecated Android-only flat fields for compatibility.
             putInt("videoPacketsLost", videoPacketsLost)
             putInt("videoBytesReceived", videoBytesReceived)
             putInt("videoPacketsReceived", videoPacketsReceived)

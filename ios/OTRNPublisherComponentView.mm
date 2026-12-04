@@ -28,6 +28,37 @@ static inline int SafeIntFromValue(id value) {
     return [value isKindOfClass:[NSNumber class]] ? [(NSNumber *)value intValue] : 0;
 }
 
+static folly::dynamic DynamicFromFoundationValue(id value) {
+    if (!value || value == [NSNull null]) {
+        return nullptr;
+    }
+    if ([value isKindOfClass:[NSString class]]) {
+        return SafeStdStringFromValue(value);
+    }
+    if ([value isKindOfClass:[NSNumber class]]) {
+        if (CFGetTypeID((__bridge CFTypeRef)value) == CFBooleanGetTypeID()) {
+            return [(NSNumber *)value boolValue];
+        }
+        return [(NSNumber *)value doubleValue];
+    }
+    if ([value isKindOfClass:[NSArray class]]) {
+        folly::dynamic result = folly::dynamic::array;
+        for (id item in (NSArray *)value) {
+            result.push_back(DynamicFromFoundationValue(item));
+        }
+        return result;
+    }
+    if ([value isKindOfClass:[NSDictionary class]]) {
+        folly::dynamic result = folly::dynamic::object;
+        for (id key in (NSDictionary *)value) {
+            result[SafeStdStringFromValue(key)] =
+                DynamicFromFoundationValue([(NSDictionary *)value objectForKey:key]);
+        }
+        return result;
+    }
+    return nullptr;
+}
+
 using namespace facebook::react;
 
 template <typename TPayload>
@@ -249,22 +280,22 @@ static TPayload StreamPayloadFromEventData(NSDictionary *eventData) {
     }
 }
 
-- (void)handleAudioNetworkStats:(NSString *)jsonString {
+- (void)handleAudioNetworkStats:(NSArray<NSDictionary *> *)stats {
     if (!_emitAudioNetworkStats) { return; }
     auto eventEmitter = [self getEventEmitter];
     if (eventEmitter) {
         OTRNPublisherEventEmitter::OnAudioNetworkStats payload{
-            .jsonStats = SafeStdStringFromValue(jsonString)};
+            .stats = DynamicFromFoundationValue(stats)};
         eventEmitter->onAudioNetworkStats(std::move(payload));
     }
 }
 
-- (void)handleVideoNetworkStats:(NSString *)jsonString {
+- (void)handleVideoNetworkStats:(NSArray<NSDictionary *> *)stats {
     if (!_emitVideoNetworkStats) { return; }
     auto eventEmitter = [self getEventEmitter];
     if (eventEmitter) {
         OTRNPublisherEventEmitter::OnVideoNetworkStats payload{
-            .jsonStats = SafeStdStringFromValue(jsonString)};
+            .stats = DynamicFromFoundationValue(stats)};
         eventEmitter->onVideoNetworkStats(std::move(payload));
     }
 }

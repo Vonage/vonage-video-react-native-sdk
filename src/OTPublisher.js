@@ -33,6 +33,10 @@ const getParsedStatsPayload = (nativeEvent) => {
     return nativeEvent;
   }
 
+  if (nativeEvent.stats !== undefined) {
+    return nativeEvent.stats;
+  }
+
   const parsedJsonStats = parseStatsString(nativeEvent.jsonStats);
   if (parsedJsonStats !== undefined) {
     return parsedJsonStats;
