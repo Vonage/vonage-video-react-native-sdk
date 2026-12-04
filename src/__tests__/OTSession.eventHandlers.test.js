@@ -1,15 +1,34 @@
 const mockCaptured = {};
 jest.mock('../OT', () => {
   const emitterNames = [
-    'onSessionConnected', 'onSessionError', 'onStreamCreated', 'onStreamDestroyed',
-    'onSignalReceived', 'onConnectionCreated', 'onConnectionDestroyed', 'onArchiveStarted',
-    'onArchiveStopped', 'onMuteForced', 'onSessionReconnecting', 'onSessionReconnected',
-    'onStreamPropertyChanged', 'onSessionDisconnected',
+    'onSessionConnected',
+    'onSessionError',
+    'onStreamCreated',
+    'onStreamDestroyed',
+    'onSignalReceived',
+    'onConnectionCreated',
+    'onConnectionDestroyed',
+    'onArchiveStarted',
+    'onArchiveStopped',
+    'onMuteForced',
+    'onSessionReconnecting',
+    'onSessionReconnected',
+    'onStreamPropertyChanged',
+    'onSessionDisconnected',
   ];
   const methodNames = [
-    'initSession', 'connect', 'disconnect', 'sendSignal', 'setEncryptionSecret',
-    'getCapabilities', 'reportIssue', 'forceMuteAll', 'forceMuteStream',
-    'forceDisconnect', 'disableForceMute', 'getSubscriberRtcStatsReport',
+    'initSession',
+    'connect',
+    'disconnect',
+    'sendSignal',
+    'setEncryptionSecret',
+    'getCapabilities',
+    'reportIssue',
+    'forceMuteAll',
+    'forceMuteStream',
+    'forceDisconnect',
+    'disableForceMute',
+    'getSubscriberRtcStatsReport',
   ];
   const OT = {};
   for (const n of emitterNames) {
@@ -48,17 +67,29 @@ const baseProps = () => ({
 });
 
 describe('OTSession eventHandlers prop update', () => {
+  const mountedSessions = [];
+
   beforeEach(() => {
     Object.keys(mockCaptured).forEach((key) => delete mockCaptured[key]);
+  });
+
+  afterEach(() => {
+    mountedSessions.splice(0).forEach((session) => {
+      session.componentWillUnmount();
+    });
   });
 
   it('dispatches to the handlers from the latest props after a re-render', () => {
     const first = jest.fn();
     const second = jest.fn();
 
-    const props = { ...baseProps(), eventHandlers: { sessionConnected: first } };
+    const props = {
+      ...baseProps(),
+      eventHandlers: { sessionConnected: first },
+    };
     const session = new OTSession(props);
     session.componentDidMount();
+    mountedSessions.push(session);
 
     const previous = props;
     session.props = { ...props, eventHandlers: { sessionConnected: second } };
@@ -76,6 +107,7 @@ describe('OTSession eventHandlers prop update', () => {
     const props = { ...baseProps(), eventHandlers: { sessionConnected: only } };
     const session = new OTSession(props);
     session.componentDidMount();
+    mountedSessions.push(session);
 
     mockCaptured.onSessionConnected({ sessionId: 'sid-1', connectionId: 'c1' });
 

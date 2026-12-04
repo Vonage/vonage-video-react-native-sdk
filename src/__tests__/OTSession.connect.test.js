@@ -18,7 +18,11 @@ jest.mock('../OT', () => {
     'onStreamPropertyChanged',
     'onSessionDisconnected',
   ];
-  const OT = { initSession: jest.fn(), setEncryptionSecret: jest.fn() };
+  const OT = {
+    initSession: jest.fn(),
+    setEncryptionSecret: jest.fn(),
+    disconnect: jest.fn(),
+  };
   for (const n of emitterNames) OT[n] = jest.fn(() => ({ remove: jest.fn() }));
   OT.connect = jest.fn(() => Promise.reject(new Error('connect failed')));
   return { OT, checkAndroidPermissions: jest.fn(() => Promise.resolve()) };
@@ -55,10 +59,13 @@ const base = () => ({
   signal: {},
 });
 
+const mountedSessions = [];
+
 const mount = (props) => {
   const session = new OTSession(props);
   session.setState = jest.fn(); // component isn't mounted by React in this test
   session.componentDidMount();
+  mountedSessions.push(session);
   return session;
 };
 
@@ -72,6 +79,12 @@ const emitSessionError = (event) =>
 
 describe('OTSession connect() rejection handling', () => {
   beforeEach(() => jest.clearAllMocks());
+
+  afterEach(() => {
+    mountedSessions.splice(0).forEach((session) => {
+      session.componentWillUnmount();
+    });
+  });
 
   it('reports a rejected connect through eventHandlers.error', async () => {
     const error = jest.fn();
