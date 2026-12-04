@@ -63,7 +63,7 @@ class EventUtils {
         return streamPropertyEventData
     }
 
-    static func preparePublisherRtcStats(_ rtcStatsReport: [OTPublisherRtcStats]) -> [Dictionary<String, Any>] {
+    nonisolated static func preparePublisherRtcStats(_ rtcStatsReport: [OTPublisherRtcStats]) -> [Dictionary<String, Any>] {
         var statsArray:[Dictionary<String, Any>] = [];
         for value in rtcStatsReport {
             var stats:Dictionary<String, Any> = [:];
@@ -74,7 +74,7 @@ class EventUtils {
         return statsArray;
     }
 
-    static func preparePublisherVideoNetworkStats(_ videoStats: [OTPublisherKitVideoNetworkStats]) -> [Dictionary<String, Any>] {
+    nonisolated static func preparePublisherVideoNetworkStats(_ videoStats: [OTPublisherKitVideoNetworkStats]) -> [Dictionary<String, Any>] {
         var statsArray:[Dictionary<String, Any>] = [];
         for value in videoStats {
             var stats: Dictionary<String, Any> = [:];
@@ -89,7 +89,7 @@ class EventUtils {
         return statsArray;
     }
 
-    static func preparePublisherAudioNetworkStats(_ audioStats: [OTPublisherKitAudioNetworkStats]) -> [Dictionary<String, Any>] {
+    nonisolated static func preparePublisherAudioNetworkStats(_ audioStats: [OTPublisherKitAudioNetworkStats]) -> [Dictionary<String, Any>] {
         var statsArray:[Dictionary<String, Any>] = [];
         for value in audioStats {
             var stats: Dictionary<String, Any> = [:];
@@ -104,14 +104,14 @@ class EventUtils {
         return statsArray;
     }
     
-    static func prepareJSSenderStatsEventData(_ senderStats: OTSenderStats) -> Dictionary<String, Any> {
+    nonisolated static func prepareJSSenderStatsEventData(_ senderStats: OTSenderStats) -> Dictionary<String, Any> {
         var senderStatsEventData: Dictionary<String, Any> = [:];
         senderStatsEventData["connectionMaxAllocatedBitrate"] = senderStats.connectionMaxAllocatedBitrate;
         senderStatsEventData["connectionEstimatedBandwidth"] = senderStats.connectionEstimatedBandwidth;
         return senderStatsEventData;
     }
     
-    static func prepareSubscriberVideoNetworkStatsEventData(_ videoStats: OTSubscriberKitVideoNetworkStats) -> Dictionary<String, Any> {
+    nonisolated static func prepareSubscriberVideoNetworkStatsEventData(_ videoStats: OTSubscriberKitVideoNetworkStats) -> Dictionary<String, Any> {
         var videoStatsEventData: Dictionary<String, Any> = [:];
         videoStatsEventData["videoPacketsLost"] = videoStats.videoPacketsLost;
         videoStatsEventData["videoBytesReceived"] = videoStats.videoBytesReceived;
@@ -124,7 +124,7 @@ class EventUtils {
         return videoStatsEventData;
     }
     
-    static func prepareSubscriberAudioNetworkStatsEventData(_ audioStats: OTSubscriberKitAudioNetworkStats) -> Dictionary<String, Any> {
+    nonisolated static func prepareSubscriberAudioNetworkStatsEventData(_ audioStats: OTSubscriberKitAudioNetworkStats) -> Dictionary<String, Any> {
         var audioStatsEventData: Dictionary<String, Any> = [:];
         audioStatsEventData["audioPacketsLost"] = audioStats.audioPacketsLost;
         audioStatsEventData["audioBytesReceived"] = audioStats.audioBytesReceived;

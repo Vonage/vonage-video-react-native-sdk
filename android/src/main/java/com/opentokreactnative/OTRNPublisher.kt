@@ -7,7 +7,6 @@ import android.util.AttributeSet
 import android.widget.FrameLayout
 import com.facebook.react.bridge.Arguments
 import com.facebook.react.bridge.WritableMap
-import com.facebook.react.bridge.WritableArray
 import com.facebook.react.uimanager.ReactStylesDiffMap
 import com.facebook.react.uimanager.ThemedReactContext
 import com.facebook.react.uimanager.UIManagerHelper
@@ -437,13 +436,7 @@ class OTRNPublisher : FrameLayout, PublisherListener,
         publisher: PublisherKit?,
         stats: Array<out PublisherKit.PublisherRtcStats>?
     ) {
-        val statsArray: WritableArray = Arguments.createArray()
-        for (stat in stats!!) {
-            val rtcStats: WritableMap = Arguments.createMap()
-            rtcStats.putString("connectionId", stat.connectionId)
-            rtcStats.putString("jsonArrayOfReports", stat.jsonArrayOfReports)
-            statsArray.pushMap(rtcStats)
-        }
+        val statsArray = EventUtils.preparePublisherRtcStats(stats ?: emptyArray())
         val payload =
             Arguments.createMap().apply {
                 putString("jsonStats", statsArray.toString())
@@ -458,17 +451,7 @@ class OTRNPublisher : FrameLayout, PublisherListener,
 
         if (!emitAudioNetworkStats) return
 
-        val statsArray: WritableArray = Arguments.createArray()
-        for (stat in stats!!) {
-            val audioStats: WritableMap = Arguments.createMap()
-            audioStats.putString("connectionId", stat.connectionId)
-            audioStats.putString("subscriberId", stat.subscriberId)
-            audioStats.putDouble("audioPacketsLost", stat.audioPacketsLost.toDouble())
-            audioStats.putDouble("audioPacketsSent", stat.audioPacketsSent.toDouble())
-            audioStats.putDouble("audioBytesSent", stat.audioBytesSent.toDouble())
-            audioStats.putDouble("timestamp", stat.startTime) // matches iOS key and TS spec
-            statsArray.pushMap(audioStats)
-        }
+        val statsArray = EventUtils.preparePublisherAudioStats(stats ?: emptyArray())
         val payload =
             Arguments.createMap().apply {
                 putArray("stats", statsArray)
@@ -489,17 +472,7 @@ class OTRNPublisher : FrameLayout, PublisherListener,
 
         val publisherId = Utils.getPublisherId(publisher)
         if (publisherId.isNotEmpty()) {
-            val statsArrayMap: WritableArray = Arguments.createArray()
-            for (stat in stats!!) {
-                val audioStats: WritableMap = Arguments.createMap()
-                audioStats.putString("connectionId", stat.connectionId)
-                audioStats.putString("subscriberId", stat.subscriberId)
-                audioStats.putDouble("videoPacketsLost", stat.videoPacketsLost.toDouble())
-                audioStats.putDouble("videoBytesSent", stat.videoBytesSent.toDouble())
-                audioStats.putDouble("videoPacketsSent", stat.videoPacketsSent.toDouble())
-                audioStats.putDouble("timestamp", stat.startTime) // matches iOS key and TS spec
-                statsArrayMap.pushMap(audioStats)
-            }
+            val statsArrayMap = EventUtils.preparePublisherVideoStats(stats ?: emptyArray())
             val payload =
                 Arguments.createMap().apply {
                     putArray("stats", statsArrayMap)

@@ -426,17 +426,7 @@ class OTRNSubscriber : FrameLayout, SubscriberListener,
     ) {
         if (!emitAudioNetworkStats) return
 
-        val audioPacketsLost = stats?.audioPacketsLost?.toDouble() ?: 0.0
-        val audioPacketsReceived = stats?.audioPacketsReceived?.toDouble() ?: 0.0
-        val audioBytesReceived = stats?.audioBytesReceived?.toDouble() ?: 0.0
-        val timeStamp = stats?.timeStamp?.toDouble() ?: 0.0
-
-        val audioStats = Arguments.createMap().apply {
-            putDouble("audioPacketsLost", audioPacketsLost)
-            putDouble("audioPacketsReceived", audioPacketsReceived)
-            putDouble("audioBytesReceived", audioBytesReceived)
-            putDouble("timestamp", timeStamp)
-        }
+        val audioStats = EventUtils.prepareAudioNetworkStats(stats)
 
         val stream = buildStreamMapFromCache()
         val payload = Arguments.createMap().apply {
@@ -452,23 +442,7 @@ class OTRNSubscriber : FrameLayout, SubscriberListener,
     ) {
         if (!emitVideoNetworkStats) return
 
-        val videoPacketsLost = stats?.videoPacketsLost ?: 0
-        val videoBytesReceived = stats?.videoBytesReceived ?: 0
-        val videoPacketsReceived = stats?.videoPacketsReceived ?: 0
-        val timeStamp = stats?.timeStamp ?: 0.0
-
-        val videoStats = Arguments.createMap().apply {
-            putInt("videoPacketsLost", videoPacketsLost)
-            putInt("videoBytesReceived", videoBytesReceived)
-            putInt("videoPacketsReceived", videoPacketsReceived)
-            putDouble("timestamp", timeStamp)
-            stats?.senderStats?.let { sender ->
-                putMap("senderStats", Arguments.createMap().apply {
-                    putDouble("connectionMaxAllocatedBitrate", sender.connectionMaxAllocatedBitrate.toDouble())
-                    putDouble("connectionEstimatedBandwidth", sender.connectionEstimatedBandwidth.toDouble())
-                })
-            }
-        }
+        val videoStats = EventUtils.prepareSubscriberVideoNetworkStats(stats)
 
         val stream = buildStreamMapFromCache()
         val payload = Arguments.createMap().apply {

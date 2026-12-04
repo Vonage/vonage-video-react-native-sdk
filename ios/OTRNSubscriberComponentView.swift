@@ -606,18 +606,7 @@ private final class SubscriberNetworkStatsDelegateHandler: NSObject,
         _ subscriber: OTSubscriberKit,
         videoNetworkStatsUpdated stats: OTSubscriberKitVideoNetworkStats
     ) {
-        var statsDict: [String: Any] = [
-            "videoPacketsLost": stats.videoPacketsLost,
-            "videoBytesReceived": stats.videoBytesReceived,
-            "videoPacketsReceived": stats.videoPacketsReceived,
-            "timestamp": stats.timestamp,
-        ]
-        if let senderStats = stats.senderStats {
-            statsDict["senderStats"] = [
-                "connectionMaxAllocatedBitrate": senderStats.connectionMaxAllocatedBitrate,
-                "connectionEstimatedBandwidth": senderStats.connectionEstimatedBandwidth,
-            ]
-        }
+        let statsDict = EventUtils.prepareSubscriberVideoNetworkStatsEventData(stats)
         MainThread.run(subscriber, statsDict) { [self] subscriber, statsDict in
             guard let impl, impl.isCurrentSubscriber(subscriber) else { return }
             var subscriberInfo: [String: Any] = [:]
@@ -637,12 +626,7 @@ private final class SubscriberNetworkStatsDelegateHandler: NSObject,
         _ subscriber: OTSubscriberKit,
         audioNetworkStatsUpdated stats: OTSubscriberKitAudioNetworkStats
     ) {
-        let statsDict: [String: Any] = [
-            "audioPacketsLost": stats.audioPacketsLost,
-            "audioBytesReceived": stats.audioBytesReceived,
-            "audioPacketsReceived": stats.audioPacketsReceived,
-            "timestamp": stats.timestamp,
-        ]
+        let statsDict = EventUtils.prepareSubscriberAudioNetworkStatsEventData(stats)
         MainThread.run(subscriber, statsDict) { [self] subscriber, statsDict in
             guard let impl, impl.isCurrentSubscriber(subscriber) else { return }
             var subscriberInfo: [String: Any] = [:]

@@ -123,10 +123,10 @@ public final class EventUtils {
     public static WritableMap prepareAudioNetworkStats(SubscriberKit.SubscriberAudioStats stats) {
 
         WritableMap audioStats = Arguments.createMap();
-        audioStats.putInt("audioPacketsLost", stats.audioPacketsLost);
-        audioStats.putInt("audioBytesReceived", stats.audioBytesReceived);
-        audioStats.putInt("audioPacketsReceived", stats.audioPacketsReceived);
-        audioStats.putDouble("timestamp", stats.timeStamp);
+        audioStats.putDouble("audioPacketsLost", stats != null ? stats.audioPacketsLost : 0.0);
+        audioStats.putDouble("audioBytesReceived", stats != null ? stats.audioBytesReceived : 0.0);
+        audioStats.putDouble("audioPacketsReceived", stats != null ? stats.audioPacketsReceived : 0.0);
+        audioStats.putDouble("timestamp", stats != null ? stats.timeStamp : 0.0);
         return audioStats;
     }
 
@@ -141,11 +141,11 @@ public final class EventUtils {
     public static WritableMap prepareSubscriberVideoNetworkStats(SubscriberKit.SubscriberVideoStats stats) {
 
         WritableMap videoStats = Arguments.createMap();
-        videoStats.putInt("videoPacketsLost", stats.videoPacketsLost);
-        videoStats.putInt("videoBytesReceived", stats.videoBytesReceived);
-        videoStats.putInt("videoPacketsReceived", stats.videoPacketsReceived);
-        videoStats.putDouble("timestamp", stats.timeStamp);
-        if (stats.senderStats != null) {
+        videoStats.putInt("videoPacketsLost", stats != null ? stats.videoPacketsLost : 0);
+        videoStats.putInt("videoBytesReceived", stats != null ? stats.videoBytesReceived : 0);
+        videoStats.putInt("videoPacketsReceived", stats != null ? stats.videoPacketsReceived : 0);
+        videoStats.putDouble("timestamp", stats != null ? stats.timeStamp : 0.0);
+        if (stats != null && stats.senderStats != null) {
             videoStats.putMap("senderStats", prepareSenderStats(stats.senderStats));
         }
         return videoStats;
@@ -171,7 +171,7 @@ public final class EventUtils {
             audioStats.putDouble("audioBytesSent", stat.audioBytesSent);
             audioStats.putDouble("audioPacketsLost", stat.audioPacketsLost);
             audioStats.putDouble("audioPacketsSent", stat.audioPacketsSent);
-            audioStats.putDouble("startTime", stat.startTime);
+            audioStats.putDouble("timestamp", stat.startTime);
             statsArrayMap.pushMap(audioStats);
         }
         return statsArrayMap;
@@ -186,7 +186,7 @@ public final class EventUtils {
             videoStats.putDouble("videoBytesSent", stat.videoBytesSent);
             videoStats.putDouble("videoPacketsLost", stat.videoPacketsLost);
             videoStats.putDouble("videoPacketsSent", stat.videoPacketsSent);
-            videoStats.putDouble("startTime", stat.startTime);
+            videoStats.putDouble("timestamp", stat.startTime);
             statsArrayMap.pushMap(videoStats);
         }
         return statsArrayMap;
