@@ -20,9 +20,9 @@ import com.opentok.android.Subscriber
 import com.opentok.android.SubscriberKit
 import com.opentok.android.SubscriberKit.SubscriberListener
 import com.opentok.android.SubscriberKit.SubscriberRtcStatsReportListener
-import com.opentok.android.VideoUtils
 import com.opentokreactnative.utils.Utils;
 import com.opentokreactnative.utils.EventUtils;
+import com.opentokreactnative.utils.toPreferredResolution
 import com.opentokreactnative.utils.toVideoScaleType;
 import java.lang.ref.WeakReference
 import java.util.concurrent.ConcurrentHashMap
@@ -273,10 +273,7 @@ class OTRNSubscriber : FrameLayout, SubscriberListener,
     }
 
     fun setPreferredResolution(value: String?) {
-        var values: List<String> = value?.split("x") ?: return
-        var width: Int = values[0].toInt()
-        var height: Int = values[1].toInt()
-        subscriber?.setPreferredResolution(VideoUtils.Size(width, height))
+        subscriber?.setPreferredResolution(value.toPreferredResolution())
     }
 
     fun subscribeToStream(session: Session, stream: Stream) {
@@ -334,11 +331,9 @@ class OTRNSubscriber : FrameLayout, SubscriberListener,
             subscriber?.setPreferredFrameRate((this.props?.get("preferredFrameRate") as Double).toFloat())
         }
         if (this.props?.get("preferredResolution") != null) {
-            var res : String = this.props?.get("preferredResolution") as String
-            var values: List<String> = res.split("x")
-            var width: Int = values[0].toInt()
-            var height: Int = values[1].toInt()
-            subscriber?.setPreferredResolution(VideoUtils.Size(width, height))
+            subscriber?.setPreferredResolution(
+                (this.props?.get("preferredResolution") as? String).toPreferredResolution()
+            )
         }
 
         // props is not cleared: updateProperties() only assigns a null map, and a
