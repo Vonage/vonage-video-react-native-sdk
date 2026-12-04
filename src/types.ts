@@ -146,14 +146,8 @@ export type SubscriberAudioNetworkStatsEvent = {
   audioPacketsLost: number;
   audioPacketsReceived: number;
   audioBytesReceived: number;
-  timestamp?: number;
+  timestamp: number;
 };
-
-/** @deprecated Android-only flat payload; use the nested `stats` field. */
-type SubscriberAudioNetworkStatsFlatPayload = SubscriberAudioNetworkStatsEvent;
-
-/** @deprecated Android-only flat payload; use the nested `stats` field. */
-type SubscriberVideoNetworkStatsFlatPayload = VideoNetworkStatsEvent;
 
 /**
  * Payload shape for subscriber RTC stats reports.
@@ -189,8 +183,6 @@ export type OTSessionEventHandlers = {
   connectionDestroyed?: CallbackWithParam<ConnectionDestroyedEvent>;
   error?: CallbackWithParam<SessionErrorEvent | ErrorEvent | unknown>;
   muteForced?: CallbackWithParam<MuteForcedEvent>;
-  /** @deprecated Never emitted by the SDK; listen to `error` instead. */
-  otrnError?: CallbackWithParam<unknown>;
   sessionConnected?: CallbackWithParam<SessionConnectEvent>;
   sessionDisconnected?: CallbackWithParam<SessionDisconnectEvent>;
   sessionReconnected?: CallbackWithParam<SessionReconnectEvent>;
@@ -243,8 +235,6 @@ export type OTPublisherEventHandlers = {
   audioNetworkStats?: CallbackWithParam<PublisherAudioNetworkStats[]>;
   error?: CallbackWithParam<ErrorEvent | PublisherPermissionsErrorEvent | unknown>;
   muteForced?: Callback;
-  /** @deprecated Never emitted by the SDK; listen to `error` instead. */
-  otrnError?: CallbackWithParam<unknown>;
   rtcStatsReport?: CallbackWithParam<Array<{ connectionId: string; jsonArrayOfReports: string }> | unknown>;
   streamCreated?: CallbackWithParam<PublisherStreamEvent>;
   streamDestroyed?: CallbackWithParam<PublisherStreamEvent>;
@@ -282,15 +272,10 @@ export type OTSubscriberProperties = {
 
 export type OTSubscriberEventHandlers = {
   audioLevel?: CallbackWithParam<SubscriberAudioLevelEvent>;
-  /** Native typed network statistics; the flat Android payload remains as a deprecated fallback. */
-  audioNetworkStats?: CallbackWithParam<
-    | (SubscriberAudioStatsEvent & { stats?: SubscriberAudioNetworkStatsEvent })
-    | SubscriberAudioNetworkStatsFlatPayload
-  >;
+  /** Native typed network statistics. */
+  audioNetworkStats?: CallbackWithParam<SubscriberAudioStatsEvent>;
   captionReceived?: CallbackWithParam<SubscriberCaptionEvent | SubscriberCaptionReceivedEvent>;
   error?: CallbackWithParam<StreamErrorEvent | ErrorEvent | unknown>;
-  /** @deprecated Never emitted by the SDK; listen to `error` instead. */
-  otrnError?: CallbackWithParam<unknown>;
   reconnected?: CallbackWithParam<SubscriberStreamEvent>;
   /**
    * `jsonStats` is the canonical transport field for this callback payload.
@@ -304,10 +289,9 @@ export type OTSubscriberEventHandlers = {
   videoDisableWarning?: CallbackWithParam<SubscriberStreamEvent>;
   videoDisableWarningLifted?: CallbackWithParam<SubscriberStreamEvent>;
   videoEnabled?: CallbackWithParam<VideoEnabledEvent>;
-  /** Native typed network statistics; the flat Android payload remains as a deprecated fallback. */
+  /** Native typed network statistics. */
   videoNetworkStats?: CallbackWithParam<
-    | (SubscriberVideoNetworkStatsEvent & { stats?: VideoNetworkStatsEvent })
-    | SubscriberVideoNetworkStatsFlatPayload
+    SubscriberVideoNetworkStatsEvent & { stats: VideoNetworkStatsEvent }
   >;
 };
 

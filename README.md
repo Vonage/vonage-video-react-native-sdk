@@ -84,6 +84,8 @@ Swift 6 mode requires a Swift 6 compiler (Xcode 16 or later), which React Native
 
 ## Documentation & Resources
 
+Applications upgrading from 2.x should read the [3.0 migration guide](docs/MigrationGuide-3.0.md).
+
 ### Vonage Package
 
 | Resource | Link |

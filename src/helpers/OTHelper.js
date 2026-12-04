@@ -6,18 +6,6 @@ import { OTRN_PACKAGE_INFO } from '../generated/packageInfo';
 const sanitizeBooleanProperty = (property) =>
   property == null ? true : Boolean(property);
 
-const getOtrnErrorEventHandler = (events) => {
-  let otrnEventHandler = (event) => {
-    handleError(event);
-  };
-  if (typeof events !== 'object') {
-    return otrnEventHandler;
-  } else if (events.otrnError) {
-    otrnEventHandler = events.otrnError;
-  }
-  return otrnEventHandler;
-};
-
 const getLog = (apiKey, sessionId, action, connectionId) => {
   const body = {
     payload: {
@@ -57,4 +45,4 @@ const logOT = ({ apiKey, sessionId, action, connectionId, proxyUrl }) => {
   logRequest(getLog(apiKey, sessionId, action, connectionId), proxyUrl);
 };
 
-export { sanitizeBooleanProperty, logOT, getOtrnErrorEventHandler };
+export { sanitizeBooleanProperty, logOT };

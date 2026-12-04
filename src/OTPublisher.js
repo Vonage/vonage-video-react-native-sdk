@@ -28,13 +28,9 @@ const parseStatsString = (rawStats) => {
   }
 };
 
-const getParsedStatsPayload = (nativeEvent) => {
+const getRtcStatsPayload = (nativeEvent) => {
   if (!nativeEvent || typeof nativeEvent !== 'object') {
     return nativeEvent;
-  }
-
-  if (nativeEvent.stats !== undefined) {
-    return nativeEvent.stats;
   }
 
   const parsedJsonStats = parseStatsString(nativeEvent.jsonStats);
@@ -379,14 +375,12 @@ export default class OTPublisher extends React.Component {
   };
 
   onAudioNetworkStats = (event) => {
-    this.props.eventHandlers?.audioNetworkStats?.(
-      getParsedStatsPayload(event.nativeEvent)
-    );
+    this.props.eventHandlers?.audioNetworkStats?.(event.nativeEvent.stats);
   };
 
   onRtcStatsReport = (event) => {
     this.props.eventHandlers?.rtcStatsReport?.(
-      getParsedStatsPayload(event.nativeEvent)
+      getRtcStatsPayload(event.nativeEvent)
     );
   };
 
@@ -407,9 +401,7 @@ export default class OTPublisher extends React.Component {
   };
 
   onVideoNetworkStats = (event) => {
-    this.props.eventHandlers?.videoNetworkStats?.(
-      getParsedStatsPayload(event.nativeEvent)
-    );
+    this.props.eventHandlers?.videoNetworkStats?.(event.nativeEvent.stats);
   };
 
   render() {

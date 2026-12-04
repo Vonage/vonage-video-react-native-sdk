@@ -442,11 +442,6 @@ class OTRNSubscriber : FrameLayout, SubscriberListener,
         val payload = Arguments.createMap().apply {
             putMap("stats", audioStats)
             putMap("stream", stream)
-            // Preserve the deprecated Android-only flat fields for compatibility.
-            putDouble("audioPacketsLost", audioPacketsLost)
-            putDouble("audioPacketsReceived", audioPacketsReceived)
-            putDouble("audioBytesReceived", audioBytesReceived)
-            putDouble("timestamp", timeStamp)
         }
         emitOpenTokEvent("onAudioNetworkStats", payload)
     }
@@ -479,17 +474,6 @@ class OTRNSubscriber : FrameLayout, SubscriberListener,
         val payload = Arguments.createMap().apply {
             putMap("stats", videoStats)
             putMap("stream", stream)
-            // Preserve the deprecated Android-only flat fields for compatibility.
-            putInt("videoPacketsLost", videoPacketsLost)
-            putInt("videoBytesReceived", videoBytesReceived)
-            putInt("videoPacketsReceived", videoPacketsReceived)
-            putDouble("timestamp", timeStamp)
-            stats?.senderStats?.let { sender ->
-                putMap("senderStats", Arguments.createMap().apply {
-                    putDouble("connectionMaxAllocatedBitrate", sender.connectionMaxAllocatedBitrate.toDouble())
-                    putDouble("connectionEstimatedBandwidth", sender.connectionEstimatedBandwidth.toDouble())
-                })
-            }
         }
         emitOpenTokEvent("onVideoNetworkStats", payload)
     }
