@@ -26,16 +26,38 @@ export type ErrorEvent = {
 
 export type EmptyEvent = {};
 
+export type PublisherVideoNetworkStat = {
+  connectionId: string;
+  subscriberId: string;
+  videoPacketsLost: CodegenTypes.Double;
+  videoBytesSent: CodegenTypes.Double;
+  videoPacketsSent: CodegenTypes.Double;
+  timestamp: CodegenTypes.Double;
+};
+
 export type PublisherVideoNetworkStatsEvent = {
-  jsonStats: string; // JSON string containing all video stats
+  // Fabric events do not support arrays of objects in their schema. The public
+  // callback is typed as PublisherVideoNetworkStat[] in types.ts.
+  stats: CodegenTypes.UnsafeMixed;
 };
 
 export type AudioLevelEvent = {
   audioLevel: CodegenTypes.Float;
 };
 
+export type PublisherAudioNetworkStat = {
+  connectionId: string;
+  subscriberId: string;
+  audioPacketsLost: CodegenTypes.Double;
+  audioBytesSent: CodegenTypes.Double;
+  audioPacketsSent: CodegenTypes.Double;
+  timestamp: CodegenTypes.Double;
+};
+
 export type AudioNetworkStatsEvent = {
-  jsonStats: string; // JSON string containing all audio stats
+  // Fabric events do not support arrays of objects in their schema. The public
+  // callback is typed as PublisherAudioNetworkStat[] in types.ts.
+  stats: CodegenTypes.UnsafeMixed;
 };
 
 export type PublisherVideoStateEvent = {

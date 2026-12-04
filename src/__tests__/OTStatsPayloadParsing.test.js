@@ -1,9 +1,8 @@
 /**
  * Tests for cross-platform stats payload parsing and event dispatch.
  *
- * These tests verify the unification of Android/iOS stats event payloads,
- * including JSON serialization roundtrips, backward compatibility, and
- * the optional parsed stats convenience layer added by the JS wrappers.
+ * These tests verify typed network stats payloads, backward compatibility,
+ * and the JSON parsing fallback retained for RTC stats reports.
  */
 
 /**
@@ -12,6 +11,10 @@
  */
 const withParsedJsonStats = (nativeEvent) => {
   if (!nativeEvent || typeof nativeEvent !== 'object') {
+    return nativeEvent;
+  }
+
+  if (nativeEvent.stats !== undefined) {
     return nativeEvent;
   }
 
@@ -34,6 +37,10 @@ const withParsedJsonStats = (nativeEvent) => {
 const getParsedStatsPayload = (nativeEvent) => {
   if (!nativeEvent || typeof nativeEvent !== 'object') {
     return nativeEvent;
+  }
+
+  if (nativeEvent.stats !== undefined) {
+    return nativeEvent.stats;
   }
 
   const parseStatsString = (rawStats) => {
@@ -101,15 +108,16 @@ describe('Stats Payload Parsing (Cross-Platform Unification)', () => {
       expect(result.stats).toBeUndefined();
     });
 
-    it('returns unchanged event when jsonStats is missing', () => {
+    it('returns typed network stats without parsing', () => {
       const input = {
+        stats: { audioPacketsLost: 5, timestamp: 1234567890 },
         stream: { streamId: 'test-stream-5' },
       };
 
       const result = withParsedJsonStats(input);
 
-      expect(result).toEqual(input);
-      expect(result.stats).toBeUndefined();
+      expect(result).toBe(input);
+      expect(result.stats).toEqual(input.stats);
     });
 
     it('handles empty jsonStats string gracefully', () => {
@@ -149,14 +157,14 @@ describe('Stats Payload Parsing (Cross-Platform Unification)', () => {
       expect(result).toEqual(statsData);
     });
 
-    it('ignores the removed legacy stats key', () => {
+    it('returns typed native stats directly', () => {
       const input = {
-        stats: JSON.stringify({ audioBytesSent: 5000 }),
+        stats: [{ audioBytesSent: 5000 }],
       };
 
       const result = getParsedStatsPayload(input);
 
-      expect(result).toEqual(input);
+      expect(result).toBe(input.stats);
     });
 
     it('returns input when no stats keys present', () => {
@@ -188,12 +196,12 @@ describe('Stats Payload Parsing (Cross-Platform Unification)', () => {
   describe('Flat Payload Fields (deprecated, Android-only)', () => {
     it('keeps flat fields untouched and exposes the parsed stats', () => {
       const nativePayload = {
-        jsonStats: JSON.stringify({
+        stats: {
           audioPacketsLost: 5,
           audioPacketsReceived: 100,
           audioBytesReceived: 2048,
           timestamp: 1234567890,
-        }),
+        },
         stream: { streamId: 'audio-sub' },
         audioPacketsLost: 5,
         audioPacketsReceived: 100,

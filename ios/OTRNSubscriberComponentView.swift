@@ -618,13 +618,10 @@ private final class SubscriberNetworkStatsDelegateHandler: NSObject,
                 "connectionEstimatedBandwidth": senderStats.connectionEstimatedBandwidth,
             ]
         }
-        let jsonString = (try? JSONSerialization.data(withJSONObject: statsDict))
-            .flatMap { String(data: $0, encoding: .utf8) } ?? ""
-
-        MainThread.run(subscriber, jsonString) { [self] subscriber, jsonString in
+        MainThread.run(subscriber, statsDict) { [self] subscriber, statsDict in
             guard let impl, impl.isCurrentSubscriber(subscriber) else { return }
             var subscriberInfo: [String: Any] = [:]
-            subscriberInfo["jsonStats"] = jsonString
+            subscriberInfo["stats"] = statsDict
 
             if let cachedStream = getCachedStreamData() {
                 subscriberInfo["stream"] = cachedStream
@@ -646,13 +643,10 @@ private final class SubscriberNetworkStatsDelegateHandler: NSObject,
             "audioPacketsReceived": stats.audioPacketsReceived,
             "timestamp": stats.timestamp,
         ]
-        let jsonString = (try? JSONSerialization.data(withJSONObject: statsDict))
-            .flatMap { String(data: $0, encoding: .utf8) } ?? ""
-
-        MainThread.run(subscriber, jsonString) { [self] subscriber, jsonString in
+        MainThread.run(subscriber, statsDict) { [self] subscriber, statsDict in
             guard let impl, impl.isCurrentSubscriber(subscriber) else { return }
             var subscriberInfo: [String: Any] = [:]
-            subscriberInfo["jsonStats"] = jsonString
+            subscriberInfo["stats"] = statsDict
 
             if let cachedStream = getCachedStreamData() {
                 subscriberInfo["stream"] = cachedStream

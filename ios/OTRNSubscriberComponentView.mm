@@ -47,6 +47,37 @@ static inline double SafeDoubleFromValue(id value) {
     return 0.0;
 }
 
+static folly::dynamic DynamicFromFoundationValue(id value) {
+    if (!value || value == [NSNull null]) {
+        return nullptr;
+    }
+    if ([value isKindOfClass:[NSString class]]) {
+        return SafeStdStringFromValue(value);
+    }
+    if ([value isKindOfClass:[NSNumber class]]) {
+        if (CFGetTypeID((__bridge CFTypeRef)value) == CFBooleanGetTypeID()) {
+            return [(NSNumber *)value boolValue];
+        }
+        return [(NSNumber *)value doubleValue];
+    }
+    if ([value isKindOfClass:[NSArray class]]) {
+        folly::dynamic result = folly::dynamic::array;
+        for (id item in (NSArray *)value) {
+            result.push_back(DynamicFromFoundationValue(item));
+        }
+        return result;
+    }
+    if ([value isKindOfClass:[NSDictionary class]]) {
+        folly::dynamic result = folly::dynamic::object;
+        for (id key in (NSDictionary *)value) {
+            result[SafeStdStringFromValue(key)] =
+                DynamicFromFoundationValue([(NSDictionary *)value objectForKey:key]);
+        }
+        return result;
+    }
+    return nullptr;
+}
+
 template <typename T>
 T makeConnectionStruct(NSDictionary *connectionDict) {
     NSDictionary *safeConnectionDict = [connectionDict isKindOfClass:[NSDictionary class]]
@@ -295,7 +326,7 @@ using namespace facebook::react;
 - (void)handleVideoNetworkStats:(NSDictionary *)eventData {
     if (!_emitVideoNetworkStats) { return; }
     NSDictionary *streamDict = eventData[@"stream"];
-    id jsonStatsValue = eventData[@"jsonStats"];
+    id statsValue = eventData[@"stats"];
 
     auto eventEmitter = [self getEventEmitter];
     if (eventEmitter) {
@@ -304,7 +335,7 @@ using namespace facebook::react;
                 OTRNSubscriberEventEmitter::OnVideoNetworkStatsStream,
                 OTRNSubscriberEventEmitter::OnVideoNetworkStatsStreamConnection
             >(streamDict),
-            .jsonStats = SafeStdStringFromValue(jsonStatsValue)
+            .stats = DynamicFromFoundationValue(statsValue)
         };
         eventEmitter->onVideoNetworkStats(std::move(payload));
     }
@@ -313,7 +344,9 @@ using namespace facebook::react;
 - (void)handleAudioNetworkStats:(NSDictionary *)eventData {
     if (!_emitAudioNetworkStats) { return; }
     NSDictionary *streamDict = eventData[@"stream"];
-    id jsonStatsValue = eventData[@"jsonStats"];
+    NSDictionary *stats = [eventData[@"stats"] isKindOfClass:[NSDictionary class]]
+        ? eventData[@"stats"]
+        : @{};
 
     auto eventEmitter = [self getEventEmitter];
     if (eventEmitter) {
@@ -322,7 +355,12 @@ using namespace facebook::react;
                 OTRNSubscriberEventEmitter::OnAudioNetworkStatsStream,
                 OTRNSubscriberEventEmitter::OnAudioNetworkStatsStreamConnection
             >(streamDict),
-            .jsonStats = SafeStdStringFromValue(jsonStatsValue)
+            .stats = OTRNSubscriberEventEmitter::OnAudioNetworkStatsStats{
+                .audioPacketsLost = SafeDoubleFromValue(stats[@"audioPacketsLost"]),
+                .audioBytesReceived = SafeDoubleFromValue(stats[@"audioBytesReceived"]),
+                .audioPacketsReceived = SafeDoubleFromValue(stats[@"audioPacketsReceived"]),
+                .timestamp = SafeDoubleFromValue(stats[@"timestamp"])
+            }
         };
         eventEmitter->onAudioNetworkStats(std::move(payload));
     }

@@ -11,6 +11,10 @@ const withParsedJsonStats = (nativeEvent) => {
     return nativeEvent;
   }
 
+  if (nativeEvent.stats !== undefined) {
+    return nativeEvent;
+  }
+
   const { jsonStats } = nativeEvent;
 
   if (typeof jsonStats !== 'string' || jsonStats.length === 0) {
