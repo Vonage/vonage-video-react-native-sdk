@@ -92,6 +92,7 @@ describe('Preservation: Existing Instance Methods and Lifecycle Unchanged', () =
 
   beforeEach(() => {
     jest.clearAllMocks();
+    isConnected.mockReturnValue(false);
 
     // Create an instance of OTPublisher with mocked context
     instance = new OTPublisher({
@@ -246,10 +247,30 @@ describe('Preservation: Existing Instance Methods and Lifecycle Unchanged', () =
         publisherId: mockPublisherId,
       };
 
-      // Simulate the session connected event (iOS path - no permissions check)
-      // On iOS, onSessionConnected directly calls OT.publish
+      publisherInstance.componentDidMount();
+      // Simulate the session connected event after the listener is registered.
       publisherInstance.onSessionConnected();
 
+      expect(OT.publish).toHaveBeenCalledWith(mockSessionId, mockPublisherId);
+    });
+
+    it('publishes once when the session is already connected at mount', () => {
+      isConnected.mockReturnValue(true);
+      const publisherInstance = new OTPublisher({
+        eventHandlers: {},
+        properties: {},
+        style: { flex: 1 },
+      });
+      publisherInstance.context = { sessionId: mockSessionId };
+      publisherInstance.state = {
+        ...publisherInstance.state,
+        publisherId: mockPublisherId,
+      };
+
+      publisherInstance.componentDidMount();
+      publisherInstance.onSessionConnected();
+
+      expect(OT.publish).toHaveBeenCalledTimes(1);
       expect(OT.publish).toHaveBeenCalledWith(mockSessionId, mockPublisherId);
     });
 

@@ -50,6 +50,10 @@ export default class OTPublisher extends React.Component {
   videoFilter = null;
   videoFiltersDisposed = false;
   resolveInputLanguage = createInputLanguageResolver();
+  mounted = false;
+  sessionConnected = false;
+  publishRequested = false;
+  permissionRequestStarted = false;
 
   constructor(props) {
     super(props);
@@ -63,16 +67,19 @@ export default class OTPublisher extends React.Component {
     };
     this.publisherPropertiesInput = props.properties;
     this.publisherProperties = this.getPublisherProperties(mergedProperties);
-    this.eventHandlers = props.eventHandlers;
-    this.initComponent(props.eventHandlers);
+    this.eventHandlers = props.eventHandlers ?? {};
   }
 
   componentDidMount() {
+    this.mounted = true;
     addEventListener(
       this.context.sessionId,
       'sessionConnected',
       this.onSessionConnected
     );
+    this.sessionConnected = isConnected(this.context.sessionId);
+    this.requestPermissions();
+    this.publishIfReady();
   }
 
   getPublisherProperties(properties) {
@@ -96,21 +103,8 @@ export default class OTPublisher extends React.Component {
   }
 
   onSessionConnected = () => {
-    if (Platform.OS === 'android') {
-      const { audioTrack, videoTrack, videoSource } =
-        this.getCurrentPublisherProperties();
-      const isScreenSharing = videoSource === 'screen';
-      checkAndroidPermissions(audioTrack, videoTrack, isScreenSharing)
-        .then(() => {
-          OT.publish(this.context.sessionId, this.state.publisherId);
-          this.setState({
-            permissionsGranted: true,
-          });
-        })
-        .catch(this.reportPermissionsError);
-    } else {
-      OT.publish(this.context.sessionId, this.state.publisherId);
-    }
+    this.sessionConnected = true;
+    this.publishIfReady();
   };
 
   reportPermissionsError = (error) => {
@@ -119,50 +113,43 @@ export default class OTPublisher extends React.Component {
     this.props.eventHandlers?.error?.(error);
   };
 
-  initComponent = () => {
-    this.eventHandlers.streamCreated = this.props.eventHandlers?.streamCreated;
-    this.eventHandlers.streamDestroyed =
-      this.props.eventHandlers?.streamDestroyed;
-    this.eventHandlers.error = this.props.eventHandlers?.error;
-    this.eventHandlers.audioLevel = this.props.eventHandlers?.audioLevel;
-    this.eventHandlers.audioNetworkStats =
-      this.props.eventHandlers?.audioNetworkStats;
-    this.eventHandlers.rtcStatsReport =
-      this.props.eventHandlers?.rtcStatsReport;
-    this.eventHandlers.videoDisabled = this.props.eventHandlers?.videoDisabled;
-    this.eventHandlers.videoDisableWarning =
-      this.props.eventHandlers?.videoDisableWarning;
-    this.eventHandlers.videoDisableWarningLifted =
-      this.props.eventHandlers?.videoDisableWarningLifted;
-    this.eventHandlers.videoEnabled = this.props.eventHandlers?.videoEnabled;
-    this.eventHandlers.videoNetworkStats =
-      this.props.eventHandlers?.videoNetworkStats;
-    if (Platform.OS === 'android') {
-      const { audioTrack, videoTrack, videoSource } = this.publisherProperties;
-      const isScreenSharing = videoSource === 'screen';
-      checkAndroidPermissions(audioTrack, videoTrack, isScreenSharing)
-        .then(() => {
-          if (this.context && isConnected(this.context.sessionId)) {
-            setTimeout(
-              () => OT.publish(this.context.sessionId, this.state.publisherId),
-              0
-            );
-          }
-          this.setState({
-            permissionsGranted: true,
-          });
-        })
-        .catch(this.reportPermissionsError);
-    } else {
-      // Context and publisherId might not be available immediately
-      // So we delay the publish call slightly
-      setTimeout(() => {
-        if (this.context && isConnected(this.context.sessionId)) {
-          OT.publish(this.context.sessionId, this.state.publisherId);
-        }
-      }, 100);
+  requestPermissions() {
+    if (Platform.OS !== 'android' || this.permissionRequestStarted) {
+      return;
     }
-  };
+
+    this.permissionRequestStarted = true;
+    const { audioTrack, videoTrack, videoSource } =
+      this.getCurrentPublisherProperties();
+    const isScreenSharing = videoSource === 'screen';
+    checkAndroidPermissions(audioTrack, videoTrack, isScreenSharing)
+      .then(() => {
+        if (!this.mounted) return;
+        this.setState({ permissionsGranted: true });
+        this.publishIfReady(true);
+      })
+      .catch((error) => {
+        if (this.mounted) {
+          this.reportPermissionsError(error);
+        }
+      });
+  }
+
+  publishIfReady(permissionsGranted = this.state.permissionsGranted) {
+    if (
+      !this.mounted ||
+      this.publishRequested ||
+      !this.sessionConnected ||
+      !permissionsGranted
+    ) {
+      return;
+    }
+
+    this.publishRequested = true;
+    // Native queues this request until the publisher view has registered, so
+    // JavaScript does not need a timer or a view-readiness retry.
+    OT.publish(this.context.sessionId, this.state.publisherId);
+  }
 
   getRtcStatsReport() {
     //NOSONAR - this method is exposed externally
@@ -311,6 +298,7 @@ export default class OTPublisher extends React.Component {
   }
 
   componentWillUnmount() {
+    this.mounted = false;
     this.videoFiltersDisposed = true;
     this.videoTransformers = [];
     this.videoFilter = null;

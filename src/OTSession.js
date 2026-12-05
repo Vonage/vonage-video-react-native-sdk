@@ -285,14 +285,16 @@ export default class OTSession extends Component {
   }
 
   componentWillUnmount() {
-    this.disconnectSession(this.props.sessionId);
+    const { sessionId } = this.props;
+    setIsConnected(sessionId, false);
+    this.disconnectSession(sessionId);
     this._eventSubscriptions.forEach((sub) => {
       if (sub && typeof sub.remove === 'function') {
         sub.remove();
       }
     });
     this._eventSubscriptions = [];
-    clearStreams(this.props.sessionId);
+    clearStreams(sessionId);
   }
 
   render() {

@@ -186,6 +186,16 @@ describe('OTSession native event dispatch', () => {
     expect(setIsConnected).toHaveBeenCalledWith(SESSION_ID, false);
   });
 
+  it('marks the session disconnected synchronously during unmount', () => {
+    const session = createSession();
+    setIsConnected.mockClear();
+
+    session.componentWillUnmount();
+
+    expect(setIsConnected).toHaveBeenCalledWith(SESSION_ID, false);
+    expect(OT.disconnect).toHaveBeenCalledWith(SESSION_ID);
+  });
+
   it('ignores events whose sessionId belongs to a different session', () => {
     const eventHandlers = {
       error: jest.fn(),
