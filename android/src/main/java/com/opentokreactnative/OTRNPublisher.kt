@@ -70,7 +70,9 @@ class OTRNPublisher : FrameLayout, PublisherListener,
             ?.filterValues { it != null }
             ?.mapValues { it.value!! }
             ?.toMutableMap()
-            return
+        }
+        if (isAttachedToWindow) {
+            publishStream()
         }
     }
 
