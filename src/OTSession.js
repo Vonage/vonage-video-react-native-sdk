@@ -14,10 +14,10 @@ import { logOT } from './helpers/OTHelper';
 import OTContext from './contexts/OTContext';
 import { sanitizeSessionOptions } from './helpers/OTSessionHelper';
 import { OTRN_PACKAGE_INFO } from './generated/packageInfo';
+import { registerSessionEventHandlers } from './helpers/OTSessionEventRouter';
 
 export default class OTSession extends Component {
   eventHandlers = {};
-  _eventSubscriptions = [];
 
   constructor(props) {
     super(props);
@@ -36,31 +36,29 @@ export default class OTSession extends Component {
   validateProps() {
     const { apiKey, applicationId } = this.props;
     const packageName = OTRN_PACKAGE_INFO.name;
-    
+
     // Check if using an OpenTok package
     const isOpentokPackage = packageName.includes('opentok');
-    
+
     if (isOpentokPackage && applicationId) {
       console.error(
         `[${packageName}] Error: The "applicationId" prop is not supported in OpenTok packages. ` +
-        'Please use "apiKey" instead. ' +
-        'If you need to use applicationId, install @vonage/client-sdk-video-react-native.'
+          'Please use "apiKey" instead. ' +
+          'If you need to use applicationId, install @vonage/client-sdk-video-react-native.'
       );
       throw new Error(
         `applicationId is not supported in ${packageName}. Use apiKey instead.`
       );
     }
-    
+
     if (isOpentokPackage && apiKey == null) {
       throw new Error(
         `apiKey is required for ${packageName}. Please provide the apiKey prop.`
       );
     }
-    
+
     if (apiKey == null && applicationId == null) {
-      throw new Error(
-        'Either apiKey or applicationId must be provided.'
-      );
+      throw new Error('Either apiKey or applicationId must be provided.');
     }
   }
 
@@ -75,9 +73,8 @@ export default class OTSession extends Component {
     } else {
       handleError('Please check your credentials.');
     }
-    this._eventSubscriptions.push(
-      OT.onSessionConnected((event) => {
-        if (event?.sessionId !== sessionId) return;
+    this.unregisterSessionEvents = registerSessionEventHandlers(sessionId, {
+      onSessionConnected: (event) => {
         this.connecting = false;
         this.connectionId = event.connectionId;
         setIsConnected(sessionId, true);
@@ -86,8 +83,59 @@ export default class OTSession extends Component {
         if (Object.keys(this.props.signal).length > 0) {
           this.signal(this.props.signal);
         }
-      })
-    );
+      },
+      onStreamCreated: (event) => {
+        this.eventHandlers?.streamCreated?.(event);
+        if (event.connectionId !== this.connectionId) {
+          addStream(sessionId, event.streamId);
+        }
+        dispatchEvent(sessionId, 'streamCreated', event);
+      },
+      onStreamDestroyed: (event) => {
+        this.eventHandlers?.streamDestroyed?.(event);
+        removeStream(sessionId, event.streamId);
+        dispatchEvent(sessionId, 'streamDestroyed', event);
+      },
+      onSignalReceived: (event) => {
+        this.eventHandlers?.signal?.(event);
+      },
+      onSessionError: (event) => {
+        if (this.connecting) {
+          this.reportConnectError(event);
+          return;
+        }
+        this.eventHandlers?.error?.(event);
+      },
+      onConnectionCreated: (event) => {
+        this.eventHandlers?.connectionCreated?.(event);
+      },
+      onConnectionDestroyed: (event) => {
+        this.eventHandlers?.connectionDestroyed?.(event);
+      },
+      onArchiveStarted: (event) => {
+        this.eventHandlers?.archiveStarted?.(event);
+      },
+      onArchiveStopped: (event) => {
+        this.eventHandlers?.archiveStopped?.(event);
+      },
+      onMuteForced: (event) => {
+        this.eventHandlers?.muteForced?.(event);
+      },
+      onSessionReconnecting: (event) => {
+        this.eventHandlers?.sessionReconnecting?.(event);
+      },
+      onSessionReconnected: (event) => {
+        this.eventHandlers?.sessionReconnected?.(event);
+      },
+      onStreamPropertyChanged: (event) => {
+        this.eventHandlers?.streamPropertyChanged?.(event);
+      },
+      onSessionDisconnected: (event) => {
+        setIsConnected(sessionId, false);
+        this.eventHandlers?.sessionDisconnected?.(event);
+      },
+    });
+
     OT.initSession(
       apiKey,
       sessionId,
@@ -96,100 +144,6 @@ export default class OTSession extends Component {
     if (this.props.encryptionSecret) {
       this.setEncryptionSecret(this.props.encryptionSecret);
     }
-    this._eventSubscriptions.push(
-      OT.onStreamCreated((event) => {
-        if (event?.sessionId !== sessionId) return;
-        this.eventHandlers?.streamCreated?.(event);
-        if (event.connectionId !== this.connectionId) {
-          addStream(sessionId, event.streamId);
-        }
-        dispatchEvent(sessionId, 'streamCreated', event);
-      })
-    );
-
-    this._eventSubscriptions.push(
-      OT.onStreamDestroyed((event) => {
-        if (event?.sessionId !== sessionId) return;
-        this.eventHandlers?.streamDestroyed?.(event);
-        removeStream(sessionId, event.streamId);
-        dispatchEvent(sessionId, 'streamDestroyed', event);
-      })
-    );
-
-    this._eventSubscriptions.push(
-      OT.onSignalReceived((event) => {
-        if (event?.sessionId !== sessionId) return;
-        this.eventHandlers?.signal?.(event);
-      })
-    );
-
-    this._eventSubscriptions.push(
-      OT.onSessionError((event) => {
-        if (event?.sessionId !== sessionId) return;
-        if (this.connecting) {
-          this.reportConnectError(event);
-          return;
-        }
-        this.eventHandlers?.error?.(event);
-      })
-    );
-
-    this._eventSubscriptions.push(
-      OT.onConnectionCreated((event) => {
-        if (event?.sessionId !== sessionId) return;
-        this.eventHandlers?.connectionCreated?.(event);
-      })
-    );
-    this._eventSubscriptions.push(
-      OT.onConnectionDestroyed((event) => {
-        if (event?.sessionId !== sessionId) return;
-        this.eventHandlers?.connectionDestroyed?.(event);
-      })
-    );
-    this._eventSubscriptions.push(
-      OT.onArchiveStarted((event) => {
-        if (event?.sessionId !== sessionId) return;
-        this.eventHandlers?.archiveStarted?.(event);
-      })
-    );
-    this._eventSubscriptions.push(
-      OT.onArchiveStopped((event) => {
-        if (event?.sessionId !== sessionId) return;
-        this.eventHandlers?.archiveStopped?.(event);
-      })
-    );
-    this._eventSubscriptions.push(
-      OT.onMuteForced((event) => {
-        if (event?.sessionId !== sessionId) return;
-        this.eventHandlers?.muteForced?.(event);
-      })
-    );
-    this._eventSubscriptions.push(
-      OT.onSessionReconnecting((event) => {
-        if (event?.sessionId !== sessionId) return;
-        this.eventHandlers?.sessionReconnecting?.(event);
-      })
-    );
-    this._eventSubscriptions.push(
-      OT.onSessionReconnected((event) => {
-        if (event?.sessionId !== sessionId) return;
-        this.eventHandlers?.sessionReconnected?.(event);
-      })
-    );
-    this._eventSubscriptions.push(
-      OT.onStreamPropertyChanged((event) => {
-        if (event?.sessionId !== sessionId) return;
-        this.eventHandlers?.streamPropertyChanged?.(event);
-      })
-    );
-    this._eventSubscriptions.push(
-      OT.onSessionDisconnected((event) => {
-        if (event?.sessionId !== sessionId) return;
-        setIsConnected(sessionId, false);
-        this.eventHandlers?.sessionDisconnected?.(event);
-      })
-    );
-
     this.connecting = true;
     this.connectErrorReported = false;
     Promise.resolve(OT.connect(sessionId, token)).catch((error) => {
@@ -211,7 +165,7 @@ export default class OTSession extends Component {
   }
 
   initComponent = () => {
-    const { apiKey, applicationId, token, sessionId} = this.props;
+    const { apiKey, applicationId, token, sessionId } = this.props;
     this.initSession(applicationId || apiKey, sessionId, token);
   };
 
@@ -286,15 +240,16 @@ export default class OTSession extends Component {
 
   componentWillUnmount() {
     const { sessionId } = this.props;
-    setIsConnected(sessionId, false);
-    this.disconnectSession(sessionId);
-    this._eventSubscriptions.forEach((sub) => {
-      if (sub && typeof sub.remove === 'function') {
-        sub.remove();
-      }
-    });
-    this._eventSubscriptions = [];
-    clearStreams(sessionId);
+    const unregisterSessionEvents = this.unregisterSessionEvents;
+    const ownsSessionRegistration =
+      unregisterSessionEvents?.isCurrent?.() ?? false;
+    if (ownsSessionRegistration) {
+      setIsConnected(sessionId, false);
+      this.disconnectSession(sessionId);
+      clearStreams(sessionId);
+    }
+    unregisterSessionEvents?.();
+    this.unregisterSessionEvents = undefined;
   }
 
   render() {

@@ -2,7 +2,7 @@
  * OTSession Event Dispatch Tests
  *
  * Verifies that every native event emitter is subscribed once and that the
- * sessionId guard in initSession dispatches (or drops) events correctly —
+ * shared router dispatches (or drops) events by sessionId correctly —
  * including null-safe handling for payloads without a sessionId
  * (GitHub issue #300).
  */
@@ -11,10 +11,13 @@
 // subscription object, like the real TurboModule event emitters.
 jest.mock('../OT', () => {
   const listeners = {};
+  const subscriptions = {};
   const emitter = (name) =>
     jest.fn((cb) => {
       listeners[name] = cb;
-      return { remove: jest.fn() };
+      const subscription = { remove: jest.fn() };
+      subscriptions[name] = subscription;
+      return subscription;
     });
   return {
     OT: {
@@ -37,6 +40,7 @@ jest.mock('../OT', () => {
       onArchiveStopped: emitter('onArchiveStopped'),
     },
     __listeners: listeners,
+    __subscriptions: subscriptions,
     checkAndroidPermissions: jest.fn(),
     nativeEvents: {},
   };
@@ -64,7 +68,7 @@ jest.mock('../generated/packageInfo', () => ({
 }));
 
 import OTSession from '../OTSession';
-import { OT, __listeners } from '../OT';
+import { OT, __listeners, __subscriptions } from '../OT';
 import { setIsConnected } from '../helpers/OTSessionHelper';
 
 const SESSION_ID = 'sess-1';
@@ -86,23 +90,37 @@ const EMITTERS = [
   'onArchiveStopped',
 ];
 
-const createSession = (eventHandlers = {}) => {
+const mountedSessions = [];
+
+const createSession = (eventHandlers = {}, sessionId = SESSION_ID) => {
   const session = new OTSession({
     apiKey: 'k',
-    sessionId: SESSION_ID,
+    sessionId,
     token: 't',
     eventHandlers,
     options: {},
     signal: {},
   });
   session.componentDidMount();
+  mountedSessions.push(session);
   return session;
+};
+
+const unmountSession = (session) => {
+  session.componentWillUnmount();
+  mountedSessions.splice(mountedSessions.indexOf(session), 1);
 };
 
 describe('OTSession native event dispatch', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     Object.keys(__listeners).forEach((key) => delete __listeners[key]);
+  });
+
+  afterEach(() => {
+    mountedSessions.splice(0).forEach((session) => {
+      session.componentWillUnmount();
+    });
   });
 
   it('subscribes to all 14 native emitters exactly once', () => {
@@ -113,6 +131,60 @@ describe('OTSession native event dispatch', () => {
       expect(typeof __listeners[name]).toBe('function');
     });
     expect(Object.keys(__listeners).sort()).toEqual([...EMITTERS].sort());
+  });
+
+  it('shares native subscriptions and routes events to the matching session', () => {
+    const firstError = jest.fn();
+    const secondError = jest.fn();
+    createSession({ error: firstError }, 'sess-1');
+    createSession({ error: secondError }, 'sess-2');
+
+    EMITTERS.forEach((name) => {
+      expect(OT[name]).toHaveBeenCalledTimes(1);
+    });
+
+    const firstEvent = { sessionId: 'sess-1', code: 1 };
+    const secondEvent = { sessionId: 'sess-2', code: 2 };
+    __listeners.onSessionError(firstEvent);
+    __listeners.onSessionError(secondEvent);
+
+    expect(firstError).toHaveBeenCalledWith(firstEvent);
+    expect(firstError).not.toHaveBeenCalledWith(secondEvent);
+    expect(secondError).toHaveBeenCalledWith(secondEvent);
+    expect(secondError).not.toHaveBeenCalledWith(firstEvent);
+  });
+
+  it('keeps the shared subscriptions until the final session unmounts', () => {
+    const first = createSession({}, 'sess-1');
+    const second = createSession({}, 'sess-2');
+
+    unmountSession(first);
+    EMITTERS.forEach((name) => {
+      expect(__subscriptions[name].remove).not.toHaveBeenCalled();
+    });
+
+    unmountSession(second);
+    EMITTERS.forEach((name) => {
+      expect(__subscriptions[name].remove).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it('does not let an older owner unregister a replacement for the same session', () => {
+    const oldError = jest.fn();
+    const currentError = jest.fn();
+    const oldSession = createSession({ error: oldError });
+    createSession({ error: currentError });
+
+    unmountSession(oldSession);
+    const event = { sessionId: SESSION_ID, code: 1 };
+    __listeners.onSessionError(event);
+
+    expect(oldError).not.toHaveBeenCalled();
+    expect(currentError).toHaveBeenCalledWith(event);
+    expect(OT.disconnect).not.toHaveBeenCalled();
+    EMITTERS.forEach((name) => {
+      expect(__subscriptions[name].remove).not.toHaveBeenCalled();
+    });
   });
 
   it('invokes error handler only when payload carries a matching sessionId', () => {
