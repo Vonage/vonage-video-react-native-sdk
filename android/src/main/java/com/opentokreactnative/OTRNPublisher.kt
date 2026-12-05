@@ -20,6 +20,8 @@ import com.opentok.android.PublisherKit.PublisherListener
 import com.opentok.android.Stream
 import com.opentokreactnative.utils.EventUtils;
 import com.opentokreactnative.utils.Utils
+import com.opentokreactnative.utils.toCameraCaptureFrameRate
+import com.opentokreactnative.utils.toCameraCaptureResolution
 import com.opentokreactnative.utils.toVideoScaleType;
 
 class OTRNPublisher : FrameLayout, PublisherListener,
@@ -273,12 +275,8 @@ class OTRNPublisher : FrameLayout, PublisherListener,
             var publisherBuilder: Publisher.Builder = Publisher.Builder(context)
                 .audioBitrate((this.props?.get("audioBitrate") as Double).toInt())
                 .name(this.props?.get("name") as String)
-                .frameRate(
-                    Publisher.CameraCaptureFrameRate.valueOf(
-                        "FPS_" + (((this.props?.get("frameRate") as Double)).toInt()).toString()
-                    )
-                )
-                .resolution(Publisher.CameraCaptureResolution.valueOf(this.props?.get("resolution") as String)) //test
+                .frameRate((this.props?.get("frameRate") as? Number).toCameraCaptureFrameRate())
+                .resolution((this.props?.get("resolution") as? String).toCameraCaptureResolution())
                 .audioTrack(this.props?.get("audioTrack") as Boolean)
                 .videoTrack(this.props?.get("videoTrack") as Boolean)
                 .enableOpusDtx(this.props?.get("enableDtx") as Boolean)
@@ -297,12 +295,8 @@ class OTRNPublisher : FrameLayout, PublisherListener,
                 .publisherAudioFallbackEnabled(this.props?.get("publisherAudioFallback") as Boolean)
                 .subscriberAudioFallbackEnabled(this.props?.get("subscriberAudioFallback") as Boolean)
                 .name(this.props?.get("name") as String)
-                .frameRate(
-                    Publisher.CameraCaptureFrameRate.valueOf(
-                        "FPS_" + (((this.props?.get("frameRate") as Double)).toInt()).toString()
-                    )
-                )
-                .resolution(Publisher.CameraCaptureResolution.valueOf(this.props?.get("resolution") as String)) //test
+                .frameRate((this.props?.get("frameRate") as? Number).toCameraCaptureFrameRate())
+                .resolution((this.props?.get("resolution") as? String).toCameraCaptureResolution())
                 .audioTrack(this.props?.get("audioTrack") as Boolean)
                 .videoTrack(this.props?.get("videoTrack") as Boolean)
                 .enableOpusDtx(this.props?.get("enableDtx") as Boolean)
