@@ -387,12 +387,16 @@ class OTRNPublisher : FrameLayout, PublisherListener,
             this.publisher?.setPublishVideo(this.props?.get("publishVideo") as Boolean)
         }
         OTRN.sharedState.getPublisherStreams()[stream.streamId] = stream
+        publisher.session?.sessionId?.let {
+            OTRN.sharedState.getStreamSessionIds()[stream.streamId] = it
+        }
         val payload = EventUtils.prepareJSStreamMap(stream, publisher.getSession())
         emitOpenTokEvent("onStreamCreated", payload)
     }
 
     override fun onStreamDestroyed(publisher: PublisherKit, stream: Stream) {
         OTRN.sharedState.getPublisherStreams().remove(stream.streamId)
+        OTRN.sharedState.getStreamSessionIds().remove(stream.streamId)
         val payload = EventUtils.prepareJSStreamMap(stream, publisher.getSession())
         emitOpenTokEvent("onStreamDestroyed", payload)
     }
@@ -549,7 +553,10 @@ class OTRNPublisher : FrameLayout, PublisherListener,
             runCatching { removeAllViews() }
             registeredPublisherId?.let { sharedState.getPublishers().remove(it, pub) }
             pub.session?.let { session -> runCatching { session.unpublish(pub) } }
-            pub.stream?.let { sharedState.getPublisherStreams().remove(it.streamId) }
+            pub.stream?.let {
+                sharedState.getPublisherStreams().remove(it.streamId)
+                sharedState.getStreamSessionIds().remove(it.streamId)
+            }
             runCatching { pub.destroy() }
         }
 

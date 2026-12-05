@@ -483,8 +483,8 @@ private final class SessionDelegateHandler: NSObject, OTSessionDelegate {
             // Preserve the connected event even if the SDK has not populated the
             // connection yet; this has been observed intermittently on connect.
             if let connection = session.connection {
-                OTRN.sharedState.connections.updateValue(
-                    connection, forKey: connection.connectionId)
+                OTRN.sharedState.registerConnection(
+                    connection, sessionId: session.sessionId)
             }
             // Multi-session: resolve promise callback if present
             if let callback = OTRN.sharedState.sessionConnectCallbacks[session.sessionId] {
@@ -540,9 +540,7 @@ private final class SessionDelegateHandler: NSObject, OTSessionDelegate {
             }
             impl?.ot?.emit(onSessionDisconnected: sessionInfo)
 
-            session.delegate = nil
-            OTRN.sharedState.sessions.removeValue(forKey: session.sessionId)
-            OTRN.sharedState.sessionDelegateHandlers.removeValue(forKey: session.sessionId)
+            OTRN.sharedState.cleanupSession(session)
         }
     }
 
@@ -552,8 +550,8 @@ private final class SessionDelegateHandler: NSObject, OTSessionDelegate {
     ) {
         MainThread.run(session, connection) { [self] session, connection in
             guard isCurrent(session) else { return }
-            OTRN.sharedState.connections.updateValue(
-                connection, forKey: connection.connectionId)
+            OTRN.sharedState.registerConnection(
+                connection, sessionId: session.sessionId)
             var connectionInfo = EventUtils.prepareJSConnectionEventData(connection)
             connectionInfo["sessionId"] = session.sessionId;
             impl?.ot?.emit(onConnectionCreated: connectionInfo)
@@ -565,8 +563,7 @@ private final class SessionDelegateHandler: NSObject, OTSessionDelegate {
     ) {
         MainThread.run(session, connection) { [self] session, connection in
             guard isCurrent(session) else { return }
-            OTRN.sharedState.connections.removeValue(
-                forKey: connection.connectionId)
+            OTRN.sharedState.removeConnection(connection.connectionId)
             var connectionInfo = EventUtils.prepareJSConnectionEventData(connection)
             connectionInfo["sessionId"] = session.sessionId;
             impl?.ot?.emit(onConnectionDestroyed: connectionInfo)

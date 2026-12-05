@@ -1,10 +1,13 @@
 import {
   addEventListener,
   addStream,
+  claimSession,
   clearStreams,
+  clearSession,
   dispatchEvent,
   getPublisherStream,
   getStreams,
+  isCurrentSessionOwner,
   sanitizeSessionOptions,
 } from '../helpers/OTSessionHelper';
 
@@ -35,6 +38,52 @@ describe('OTSessionHelper', () => {
 
     expect(result.apiUrl).toBe('');
     expect(result.connectionEventsSuppressed).toBe(true);
+  });
+
+  it('clears only the targeted session registry entries', () => {
+    const removedListener = jest.fn();
+    const retainedListener = jest.fn();
+
+    addStream('removed-session', 'removed-stream');
+    addStream('retained-session', 'retained-stream');
+    setIsConnected('removed-session', true);
+    setIsConnected('retained-session', true);
+    addEventListener('removed-session', 'streamCreated', removedListener);
+    addEventListener('retained-session', 'streamCreated', retainedListener);
+
+    clearSession('removed-session');
+    dispatchEvent('removed-session', 'streamCreated', { streamId: 'late' });
+    dispatchEvent('retained-session', 'streamCreated', { streamId: 'new' });
+
+    expect(getStreams('removed-session')).toEqual([]);
+    expect(isConnected('removed-session')).toBeUndefined();
+    expect(removedListener).not.toHaveBeenCalled();
+    expect(getStreams('retained-session')).toEqual(['retained-stream']);
+    expect(isConnected('retained-session')).toBe(true);
+    expect(retainedListener).toHaveBeenCalledWith({ streamId: 'new' });
+
+    clearSession('retained-session');
+  });
+
+  it('does not let a stale owner clear a replacement session', () => {
+    const staleOwner = {};
+    const currentOwner = {};
+    const listener = jest.fn();
+
+    claimSession('replaced-session', staleOwner);
+    claimSession('replaced-session', currentOwner);
+    addStream('replaced-session', 'current-stream');
+    setIsConnected('replaced-session', true);
+    addEventListener('replaced-session', 'streamCreated', listener);
+
+    expect(isCurrentSessionOwner('replaced-session', staleOwner)).toBe(false);
+    expect(clearSession('replaced-session', staleOwner)).toBe(false);
+    dispatchEvent('replaced-session', 'streamCreated', { streamId: 'new' });
+
+    expect(getStreams('replaced-session')).toEqual(['current-stream']);
+    expect(isConnected('replaced-session')).toBe(true);
+    expect(listener).toHaveBeenCalledWith({ streamId: 'new' });
+    expect(clearSession('replaced-session', currentOwner)).toBe(true);
   });
 
   describe('addStream', () => {
