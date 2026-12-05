@@ -663,16 +663,7 @@ private final class PublisherNetworkStatsDelegateHandler: NSObject,
         _ publisher: OTPublisherKit,
         audioNetworkStatsUpdated stats: [OTPublisherKitAudioNetworkStats]
     ) {
-        let statsArray = stats.map { stat -> [String: Any] in
-            [
-                "connectionId": stat.connectionId,
-                "subscriberId": stat.subscriberId,
-                "audioPacketsLost": stat.audioPacketsLost,
-                "audioBytesSent": stat.audioBytesSent,
-                "audioPacketsSent": stat.audioPacketsSent,
-                "timestamp": stat.timestamp,
-            ]
-        }
+        let statsArray = EventUtils.preparePublisherAudioNetworkStats(stats)
         MainThread.run(publisher, statsArray) { [self] publisher, statsArray in
             guard let impl, impl.isCurrentPublisher(publisher) else { return }
             impl.strictUIViewContainer?.handleAudioNetworkStats(statsArray)
@@ -683,16 +674,7 @@ private final class PublisherNetworkStatsDelegateHandler: NSObject,
         _ publisher: OTPublisherKit,
         videoNetworkStatsUpdated stats: [OTPublisherKitVideoNetworkStats]
     ) {
-        let statsArray = stats.map { stat -> [String: Any] in
-            [
-                "connectionId": stat.connectionId,
-                "subscriberId": stat.subscriberId,
-                "videoPacketsLost": stat.videoPacketsLost,
-                "videoBytesSent": stat.videoBytesSent,
-                "videoPacketsSent": stat.videoPacketsSent,
-                "timestamp": stat.timestamp,
-            ]
-        }
+        let statsArray = EventUtils.preparePublisherVideoNetworkStats(stats)
         MainThread.run(publisher, statsArray) { [self] publisher, statsArray in
             guard let impl, impl.isCurrentPublisher(publisher) else { return }
             impl.strictUIViewContainer?.handleVideoNetworkStats(statsArray)
@@ -715,12 +697,7 @@ private final class PublisherRtcStatsDelegateHandler: NSObject,
         _ publisher: OTPublisherKit,
         rtcStatsReport: [OTPublisherRtcStats]
     ) {
-        let statsArray = rtcStatsReport.map { stat -> [String: Any] in
-            [
-                "connectionId": stat.connectionId,
-                "jsonArrayOfReports": stat.jsonArrayOfReports,
-            ]
-        }
+        let statsArray = EventUtils.preparePublisherRtcStats(rtcStatsReport)
         guard
             let jsonData = try? JSONSerialization.data(withJSONObject: statsArray),
             let jsonString = String(data: jsonData, encoding: .utf8)
