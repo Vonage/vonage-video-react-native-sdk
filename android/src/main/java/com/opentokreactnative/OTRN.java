@@ -18,9 +18,11 @@ public class OTRN {
     private ConcurrentHashMap<String, String> androidOnTopMap = new ConcurrentHashMap<>();
     private ConcurrentHashMap<String, String> androidZOrderMap = new ConcurrentHashMap<>();
     private ConcurrentHashMap<String, Connection> connections = new ConcurrentHashMap<>();
+    private ConcurrentHashMap<String, String> streamSessionIds = new ConcurrentHashMap<>();
+    private ConcurrentHashMap<String, String> connectionSessionIds = new ConcurrentHashMap<>();
     // publish() requests made before the publisher view attached; completed by
     // OTRNPublisher.publishStream() once the Publisher exists.
-    private ConcurrentHashMap<String, Boolean> pendingPublishers = new ConcurrentHashMap<>();
+    private ConcurrentHashMap<String, String> pendingPublishers = new ConcurrentHashMap<>();
 
     public static synchronized OTRN getSharedState() {
         if (sharedState == null) {
@@ -65,8 +67,16 @@ public class OTRN {
         return this.connections;
     }
 
-    public ConcurrentHashMap<String, Boolean> getPendingPublishers() {
+    public ConcurrentHashMap<String, String> getPendingPublishers() {
         return this.pendingPublishers;
+    }
+
+    public ConcurrentHashMap<String, String> getStreamSessionIds() {
+        return this.streamSessionIds;
+    }
+
+    public ConcurrentHashMap<String, String> getConnectionSessionIds() {
+        return this.connectionSessionIds;
     }
 
     private OTRN() {

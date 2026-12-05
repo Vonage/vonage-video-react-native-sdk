@@ -152,10 +152,98 @@ public class OpentokReactNativeModule extends NativeOpentokSpec implements
         sharedState.getPendingPublishers().clear();
         sharedState.getSubscribers().clear();
         sharedState.getConnections().clear();
+        sharedState.getConnectionSessionIds().clear();
         sharedState.getSubscriberStreams().clear();
         sharedState.getPublisherStreams().clear();
+        sharedState.getStreamSessionIds().clear();
         sharedState.getAndroidOnTopMap().clear();
         sharedState.getAndroidZOrderMap().clear();
+    }
+
+    private boolean isCurrentSession(Session session) {
+        if (session == null || session.getSessionId() == null) {
+            return false;
+        }
+        return sharedState.getSessions().get(session.getSessionId()) == session;
+    }
+
+    private void cleanupSession(Session session) {
+        String sessionId = session.getSessionId();
+        if (sessionId == null || !sharedState.getSessions().remove(sessionId, session)) {
+            return;
+        }
+
+        session.setSessionListener(null);
+        session.setConnectionListener(null);
+        session.setSignalListener(null);
+        session.setArchiveListener(null);
+        session.setReconnectionListener(null);
+        session.setMuteListener(null);
+        session.setStreamPropertiesListener(null);
+        session.setStreamCaptionsPropertiesListener(null);
+
+        for (Map.Entry<String, Publisher> entry : sharedState.getPublishers().entrySet()) {
+            Publisher publisher = entry.getValue();
+            Session publisherSession = publisher.getSession();
+            if (publisherSession == session
+                    || (publisherSession != null && sessionId.equals(publisherSession.getSessionId()))) {
+                if (sharedState.getPublishers().remove(entry.getKey(), publisher)) {
+                    publisher.setPublisherListener(null);
+                    publisher.setAudioLevelListener(null);
+                    publisher.setAudioStatsListener(null);
+                    publisher.setMuteListener(null);
+                    publisher.setVideoListener(null);
+                    publisher.setVideoStatsListener(null);
+                    publisher.setRtcStatsReportListener(null);
+                    Stream stream = publisher.getStream();
+                    if (stream != null) {
+                        sharedState.getPublisherStreams().remove(stream.getStreamId());
+                        sharedState.getStreamSessionIds().remove(stream.getStreamId());
+                    }
+                    publisher.destroy();
+                }
+            }
+        }
+
+        for (Map.Entry<String, Subscriber> entry : sharedState.getSubscribers().entrySet()) {
+            Subscriber subscriber = entry.getValue();
+            Session subscriberSession = subscriber.getSession();
+            if (subscriberSession == session
+                    || (subscriberSession != null && sessionId.equals(subscriberSession.getSessionId()))) {
+                if (sharedState.getSubscribers().remove(entry.getKey(), subscriber)) {
+                    subscriber.setSubscriberListener(null);
+                    subscriber.setRtcStatsReportListener(null);
+                    subscriber.setCaptionsListener(null);
+                    subscriber.setAudioStatsListener(null);
+                    subscriber.setVideoStatsListener(null);
+                    subscriber.setStreamListener(null);
+                    subscriber.setAudioLevelListener(null);
+                    subscriber.setVideoListener(null);
+                    subscriber.destroy();
+                }
+            }
+        }
+
+        for (Map.Entry<String, String> entry : sharedState.getStreamSessionIds().entrySet()) {
+            if (sessionId.equals(entry.getValue())
+                    && sharedState.getStreamSessionIds().remove(entry.getKey(), sessionId)) {
+                sharedState.getSubscriberStreams().remove(entry.getKey());
+                sharedState.getPublisherStreams().remove(entry.getKey());
+            }
+        }
+        for (Map.Entry<String, String> entry : sharedState.getConnectionSessionIds().entrySet()) {
+            if (sessionId.equals(entry.getValue())
+                    && sharedState.getConnectionSessionIds().remove(entry.getKey(), sessionId)) {
+                sharedState.getConnections().remove(entry.getKey());
+            }
+        }
+        for (Map.Entry<String, String> entry : sharedState.getPendingPublishers().entrySet()) {
+            if (sessionId.equals(entry.getValue())) {
+                sharedState.getPendingPublishers().remove(entry.getKey(), sessionId);
+            }
+        }
+        sharedState.getAndroidOnTopMap().remove(sessionId);
+        sharedState.getAndroidZOrderMap().remove(sessionId);
     }
 
     @Override
@@ -288,7 +376,7 @@ public class OpentokReactNativeModule extends NativeOpentokSpec implements
                     mSession.publish(publisher);
                 } else {
                     // View not attached yet; publishStream() completes this on attach.
-                    sharedState.getPendingPublishers().put(publisherId, Boolean.TRUE);
+                    sharedState.getPendingPublishers().put(publisherId, sessionId);
                 }
             }
         });
@@ -507,53 +595,56 @@ public class OpentokReactNativeModule extends NativeOpentokSpec implements
 
     @Override
     public void onConnected(Session session) {
+        if (!isCurrentSession(session)) {
+            return;
+        }
         Connection connection = session.getConnection();
         if (connection == null) {
           return;
         }
         sharedState.getConnections().put(connection.getConnectionId(), connection);
+        sharedState.getConnectionSessionIds().put(connection.getConnectionId(), session.getSessionId());
         WritableMap payload = EventUtils.prepareJSSessionMap(session);
         emitOnSessionConnected(payload);
     }
 
     @Override
     public void onDisconnected(Session session) {
+        if (!isCurrentSession(session)) {
+            return;
+        }
         WritableMap payload = EventUtils.prepareJSSessionMap(session);
         emitOnSessionDisconnected(payload);
-        String sessionId = session.getSessionId();
-        ConcurrentHashMap<String, Session> mSessions = sharedState.getSessions();
-        mSessions.remove(sessionId);
-
-        for (Map.Entry<String, Publisher> entry : sharedState.getPublishers().entrySet()) {
-            Session publisherSession = entry.getValue().getSession();
-            if (publisherSession != null
-                    && sessionId.equals(publisherSession.getSessionId())) {
-                Utils.releasePublisher(entry.getKey(), "sessionDisconnected");
-            }
-        }
-
-        Connection localConnection = session.getConnection();
-        if (localConnection != null && localConnection.getConnectionId() != null) {
-            sharedState.getConnections().remove(localConnection.getConnectionId());
-        }
+        cleanupSession(session);
     }
 
     @Override
     public void onStreamReceived(Session session, Stream stream) {
+        if (!isCurrentSession(session)) {
+            return;
+        }
         sharedState.getSubscriberStreams().put(stream.getStreamId(), stream);
+        sharedState.getStreamSessionIds().put(stream.getStreamId(), session.getSessionId());
         WritableMap payload = EventUtils.prepareJSStreamMap(stream, session);
         emitOnStreamCreated(payload);
     }
 
     @Override
     public void onStreamDropped(Session session, Stream stream) {
+        if (!isCurrentSession(session)) {
+            return;
+        }
         WritableMap payload = EventUtils.prepareJSStreamMap(stream, session);
         emitOnStreamDestroyed(payload);
         sharedState.getSubscriberStreams().remove(stream.getStreamId());
+        sharedState.getStreamSessionIds().remove(stream.getStreamId());
     }
 
     @Override
     public void onError(Session session, OpentokError opentokError) {
+        if (!isCurrentSession(session)) {
+            return;
+        }
         WritableMap payload = EventUtils.prepareJSErrorMap(opentokError);
         payload.putString("sessionId", session.getSessionId());
         emitOnSessionError(payload);
@@ -561,6 +652,9 @@ public class OpentokReactNativeModule extends NativeOpentokSpec implements
 
     @Override
     public void onSignalReceived(Session session, String type, String data, Connection connection) {
+        if (!isCurrentSession(session)) {
+            return;
+        }
         WritableMap payload = Arguments.createMap();
         payload.putString("sessionId", session.getSessionId());
         payload.putString("connectionId", connection.getConnectionId());
@@ -571,6 +665,9 @@ public class OpentokReactNativeModule extends NativeOpentokSpec implements
 
     @Override
     public void onArchiveStarted(Session session, String id, String name) {
+        if (!isCurrentSession(session)) {
+            return;
+        }
         WritableMap payload = Arguments.createMap();
         payload.putString("sessionId", session.getSessionId());
         payload.putString("archiveId", id);
@@ -580,6 +677,9 @@ public class OpentokReactNativeModule extends NativeOpentokSpec implements
 
     @Override
     public void onArchiveStopped(Session session, String id) {
+        if (!isCurrentSession(session)) {
+            return;
+        }
         WritableMap archiveInfo = Arguments.createMap();
         archiveInfo.putString("archiveId", id);
         archiveInfo.putString("name", "");
@@ -589,7 +689,11 @@ public class OpentokReactNativeModule extends NativeOpentokSpec implements
 
     @Override
     public void onConnectionCreated(Session session, Connection connection) {
+        if (!isCurrentSession(session)) {
+            return;
+        }
         sharedState.getConnections().put(connection.getConnectionId(), connection);
+        sharedState.getConnectionSessionIds().put(connection.getConnectionId(), session.getSessionId());
         WritableMap eventData = EventUtils.prepareJSConnectionMap(
         connection);
         eventData.putString("sessionId", session.getSessionId());
@@ -598,8 +702,12 @@ public class OpentokReactNativeModule extends NativeOpentokSpec implements
 
     @Override
     public void onConnectionDestroyed(Session session, Connection connection) {
+        if (!isCurrentSession(session)) {
+            return;
+        }
         ConcurrentHashMap<String, Connection> mConnections = sharedState.getConnections();
         mConnections.remove(connection.getConnectionId());
+        sharedState.getConnectionSessionIds().remove(connection.getConnectionId());
         WritableMap eventData = EventUtils.prepareJSConnectionMap(
         connection);
         eventData.putString("sessionId", session.getSessionId());
@@ -608,6 +716,9 @@ public class OpentokReactNativeModule extends NativeOpentokSpec implements
 
     @Override
     public void onMuteForced(Session session, MuteForcedInfo muteForcedInfo) {
+        if (!isCurrentSession(session)) {
+            return;
+        }
         WritableMap info = Arguments.createMap();
         info.putBoolean("active", muteForcedInfo.getActive());
         info.putString("sessionId", session.getSessionId());
@@ -616,16 +727,25 @@ public class OpentokReactNativeModule extends NativeOpentokSpec implements
 
     @Override
     public void onReconnecting(Session session) {
+        if (!isCurrentSession(session)) {
+            return;
+        }
         emitOnSessionReconnecting(EventUtils.prepareJSSessionMap(session));
     }
 
     @Override
     public void onReconnected(Session session) {
+        if (!isCurrentSession(session)) {
+            return;
+        }
         emitOnSessionReconnected(EventUtils.prepareJSSessionMap(session));
     }
 
     @Override
     public void onStreamHasCaptionsChanged(Session session, Stream stream, boolean hasCaptions) {
+        if (!isCurrentSession(session)) {
+            return;
+        }
         WritableMap eventData = EventUtils.prepareStreamPropertyChangedEventData(
                 "hasCaptions", !hasCaptions, hasCaptions, stream, session);
         emitOnStreamPropertyChanged(eventData);
@@ -633,6 +753,9 @@ public class OpentokReactNativeModule extends NativeOpentokSpec implements
 
     @Override
     public void onStreamHasAudioChanged(Session session, Stream stream, boolean hasAudio) {
+        if (!isCurrentSession(session)) {
+            return;
+        }
         WritableMap eventData = EventUtils.prepareStreamPropertyChangedEventData(
                 "hasAudio", !hasAudio, hasAudio, stream, session);
         emitOnStreamPropertyChanged(eventData);
@@ -642,6 +765,9 @@ public class OpentokReactNativeModule extends NativeOpentokSpec implements
 
     @Override
     public void onStreamHasVideoChanged(Session session, Stream stream, boolean hasVideo) {
+        if (!isCurrentSession(session)) {
+            return;
+        }
         WritableMap eventData = EventUtils.prepareStreamPropertyChangedEventData(
                 "hasVideo", !hasVideo, hasVideo, stream, session);
         emitOnStreamPropertyChanged(eventData);
@@ -651,6 +777,9 @@ public class OpentokReactNativeModule extends NativeOpentokSpec implements
 
     @Override
     public void onStreamVideoDimensionsChanged(Session session, Stream stream, int width, int height) {
+        if (!isCurrentSession(session)) {
+            return;
+        }
         ConcurrentHashMap<String, Stream> mSubscriberStreams = sharedState.getSubscriberStreams();
         Stream mStream = mSubscriberStreams.get(stream.getStreamId());
         WritableMap oldVideoDimensions = Arguments.createMap();
@@ -670,6 +799,9 @@ public class OpentokReactNativeModule extends NativeOpentokSpec implements
 
     @Override
     public void onStreamVideoTypeChanged(Session session, Stream stream, Stream.StreamVideoType streamVideoType) {
+        if (!isCurrentSession(session)) {
+            return;
+        }
         ConcurrentHashMap<String, Stream> mSubscriberStreams = sharedState.getSubscriberStreams();
         String oldVideoType = stream.getStreamVideoType().toString();
         WritableMap eventData = EventUtils.prepareStreamPropertyChangedEventData(

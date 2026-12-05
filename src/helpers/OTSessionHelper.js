@@ -16,6 +16,8 @@ const validateArray = (value) => (isArray(value) ? value : []);
 // being a session ID (e.g., eventHandlers[sessionId]):
 const eventHandlers = {};
 
+const sessionOwners = {};
+
 let streams = {};
 
 let publisherStreams = {};
@@ -44,12 +46,31 @@ const removeStream = (sessionId, streamId) => {
 };
 
 const clearStreams = (sessionId) => {
-  streams[sessionId] = [];
-  clearPublisherStream(sessionId);
+  delete streams[sessionId];
+  delete publisherStreams[sessionId];
 };
 
 const clearPublisherStream = (sessionId) => {
-  publisherStreams[sessionId] = undefined;
+  delete publisherStreams[sessionId];
+};
+
+const claimSession = (sessionId, owner) => {
+  sessionOwners[sessionId] = owner;
+};
+
+const isCurrentSessionOwner = (sessionId, owner) =>
+  sessionOwners[sessionId] === owner;
+
+const clearSession = (sessionId, owner) => {
+  if (owner && !isCurrentSessionOwner(sessionId, owner)) {
+    return false;
+  }
+  delete streams[sessionId];
+  delete publisherStreams[sessionId];
+  delete connected[sessionId];
+  delete eventHandlers[sessionId];
+  delete sessionOwners[sessionId];
+  return true;
 };
 
 const getStreams = (sessionId) => streams[sessionId] || [];
@@ -122,6 +143,9 @@ const removeEventListener = (sessionId, type, listener) => {
     );
     if (eventHandlers[sessionId][type].length === 0) {
       delete eventHandlers[sessionId][type];
+    }
+    if (Object.keys(eventHandlers[sessionId]).length === 0) {
+      delete eventHandlers[sessionId];
     }
   }
 };
@@ -255,6 +279,9 @@ export {
   addStream,
   removeStream,
   clearStreams,
+  claimSession,
+  isCurrentSessionOwner,
+  clearSession,
   getStreams,
   getPublisherStream,
   getPublisherStreams,

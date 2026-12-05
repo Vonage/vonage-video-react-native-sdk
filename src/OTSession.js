@@ -7,7 +7,9 @@ import {
   setIsConnected,
   addStream,
   removeStream,
-  clearStreams,
+  claimSession,
+  isCurrentSessionOwner,
+  clearSession,
 } from './helpers/OTSessionHelper';
 import { handleError } from './OTError';
 import { logOT } from './helpers/OTHelper';
@@ -30,6 +32,7 @@ export default class OTSession extends Component {
     // lifecycle method, not the constructor, so the component is safe under
     // React concurrent rendering / StrictMode (which speculatively constructs
     // and discards instances).
+    claimSession(this.props.sessionId, this);
     this.initComponent();
   }
 
@@ -286,15 +289,18 @@ export default class OTSession extends Component {
 
   componentWillUnmount() {
     const { sessionId } = this.props;
-    setIsConnected(sessionId, false);
-    this.disconnectSession(sessionId);
+    const ownsSession = isCurrentSessionOwner(sessionId, this);
+    if (ownsSession) {
+      setIsConnected(sessionId, false);
+      this.disconnectSession(sessionId);
+    }
     this._eventSubscriptions.forEach((sub) => {
       if (sub && typeof sub.remove === 'function') {
         sub.remove();
       }
     });
     this._eventSubscriptions = [];
-    clearStreams(sessionId);
+    clearSession(sessionId, this);
   }
 
   render() {

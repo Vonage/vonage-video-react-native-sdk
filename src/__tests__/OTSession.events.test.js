@@ -43,6 +43,9 @@ jest.mock('../OT', () => {
 });
 
 jest.mock('../helpers/OTSessionHelper', () => ({
+  claimSession: jest.fn(),
+  isCurrentSessionOwner: jest.fn(() => true),
+  clearSession: jest.fn(),
   dispatchEvent: jest.fn(),
   setIsConnected: jest.fn(),
   addStream: jest.fn(),
