@@ -324,14 +324,24 @@ public class OpentokReactNativeModule extends NativeOpentokSpec implements
             public void run() {
                 ConcurrentHashMap<String, Session> mSessions = sharedState.getSessions();
                 Session mSession = mSessions.get(sessionId);
-                if (mSession == null) {
-                    return;
-                }
                 ConcurrentHashMap<String, Subscriber> subscribers = sharedState.getSubscribers();
-                Subscriber subscriber = subscribers.get(streamId);
+                Subscriber subscriber = subscribers.remove(streamId);
                 if (subscriber != null) {
-                    mSession.unsubscribe(subscriber);
-                    subscribers.remove(streamId);
+                    subscriber.setSubscriberListener(null);
+                    subscriber.setRtcStatsReportListener(null);
+                    subscriber.setCaptionsListener(null);
+                    subscriber.setAudioStatsListener(null);
+                    subscriber.setVideoStatsListener(null);
+                    subscriber.setVideoListener(null);
+                    subscriber.setStreamListener(null);
+                    subscriber.setAudioLevelListener(null);
+                    Session subscriberSession = subscriber.getSession();
+                    if (subscriberSession != null) {
+                        subscriberSession.unsubscribe(subscriber);
+                    } else if (mSession != null) {
+                        mSession.unsubscribe(subscriber);
+                    }
+                    subscriber.destroy();
                 }
             };
         });
