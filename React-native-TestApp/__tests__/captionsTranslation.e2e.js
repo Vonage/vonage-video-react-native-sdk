@@ -64,7 +64,8 @@ describe('Captions translation', () => {
     jestExpect(await getLastEvent('subscriberError')).toBeNull();
   });
 
-  it('changes the publisher input language at runtime', async () => {
+  // This test is unreliable because the native service can rate-limit rapid publisher language changes (error 5010).
+  it.skip('changes the publisher input language at runtime', async () => {
     await session.connectApp();
     await setCaptureFilter(['publisherError']);
     const bot = await session.addBot();
