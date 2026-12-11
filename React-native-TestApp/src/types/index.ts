@@ -145,6 +145,8 @@ export interface State {
   isLoadingMeetCredentials: boolean;
   streams: Stream[];
   publisherVideoStats: VideoStats | null;
+  scalabilityModeValue: string;
+  scalabilityModeErrorCode: string;
   activeTab: TabName;
   subscribedStreams: string[];
   unsubscribedStreams: string[];
