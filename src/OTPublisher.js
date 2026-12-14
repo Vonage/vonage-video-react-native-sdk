@@ -216,6 +216,14 @@ export default class OTPublisher extends React.Component {
   }
 
   async setTargetScalabilityMode(mode) {
+    if (typeof mode !== 'string') {
+      throw Object.assign(
+        new Error(
+          `Invalid scalability mode: ${String(mode)}. The mode must be a string.`
+        ),
+        { code: 'OT_INVALID_PARAMETER' }
+      );
+    }
     await OT.setTargetScalabilityMode(
       this.context.sessionId,
       this.state.publisherId,

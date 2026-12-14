@@ -908,6 +908,7 @@ class VideoCallScreen extends Component<{}, State> {
         <Text testID="scalabilityModeErrorCode" style={{ fontSize: 11 }}>
           {this.state.scalabilityModeErrorCode}
         </Text>
+        <ButtonComponent
           testID="setInputLanguageEn"
           handleSubmit={() => this.updateEvent('publisherProperties', 'inputLanguage', 'en-US')}
           label="Speak en-US"

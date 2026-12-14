@@ -113,6 +113,26 @@ describe('OTPublisher target scalability mode', () => {
         publisher.setTargetScalabilityMode('L1T2')
       ).rejects.toMatchObject({ code: 'OT_INVALID_PARAMETER' });
     });
+
+    it.each([
+      ['a number', 33],
+      ['null', null],
+      ['undefined', undefined],
+      ['an object', { mode: 'L3T3' }],
+      ['an array', ['L3T3']],
+      ['a boolean', true],
+    ])(
+      'rejects %s without calling the native module',
+      async (_label, value) => {
+        await expect(
+          publisher.setTargetScalabilityMode(value)
+        ).rejects.toMatchObject({
+          code: 'OT_INVALID_PARAMETER',
+          message: expect.stringContaining('Invalid scalability mode'),
+        });
+        expect(OT.setTargetScalabilityMode).not.toHaveBeenCalled();
+      }
+    );
   });
 
   describe('getTargetScalabilityMode', () => {
