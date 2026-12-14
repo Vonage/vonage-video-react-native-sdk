@@ -1,0 +1,38 @@
+React-native-TestApp/src/screens/VideoCallScreen.tsx
+  7034b48302ae7568 1
+src/OTPublisher.js
+  7034b48302ae7568 1-8
+src/__tests__/OTPublisher.scalabilityMode.test.js
+  7034b48302ae7568 1-20
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "vonage-override-1.0.0",
+  "base_commit_sha": "9f4008203623e4557cedd021e8a751ed62b3efe3",
+  "prompts": {
+    "7034b48302ae7568": {
+      "agent_id": {
+        "tool": "kirocrew",
+        "id": "206b0512-e77d-4fa0-bfeb-011747f7f2c3",
+        "model": "claude"
+      },
+      "human_author": "Victor Cuenca <victor.cuenca@vonage.com>",
+      "messages": [
+        {
+          "type": "user",
+          "text": "[vonage-git-ai override: 100% AI]",
+          "timestamp": "2026-12-14T11:29:25.000Z"
+        },
+        {
+          "type": "assistant",
+          "text": "Attribution set via vonage-git-ai override (kirocrew/claude).",
+          "timestamp": "2026-12-14T11:29:25.000Z"
+        }
+      ],
+      "total_additions": 29,
+      "total_deletions": 0,
+      "accepted_lines": 29,
+      "overriden_lines": 0
+    }
+  }
+}
