@@ -251,8 +251,6 @@ class OTRNPublisher : FrameLayout, PublisherListener,
         if (this.props?.get("videoSource") == "screen") {
             var publisherBuilder: Publisher.Builder = Publisher.Builder(context)
                 .audioBitrate((this.props?.get("audioBitrate") as Double).toInt())
-                .publisherAudioFallbackEnabled(this.props?.get("publisherAudioFallback") as Boolean)
-                .subscriberAudioFallbackEnabled(this.props?.get("subscriberAudioFallback") as Boolean)
                 .name(this.props?.get("name") as String)
                 .frameRate(
                     Publisher.CameraCaptureFrameRate.valueOf(
