@@ -10,7 +10,8 @@ import Foundation
 import OpenTok
 import React
 
-class OTRN : NSObject {
+@MainActor
+final class OTRN: NSObject {
   static let sharedState = OTRN()
   var opentokModule: OpentokReactNative?
   var sessions = [String: OTSession]()
@@ -25,7 +26,6 @@ class OTRN : NSObject {
   var streamObservers = [String: [NSKeyValueObservation]]()
   var connections = [String: OTConnection]()
   var sessionDelegateHandlers = [String: AnyObject]()
-  private let pendingPublishLock = NSLock()
   private var pendingPublishes = [String: String]()
 
   override init() {
@@ -35,32 +35,25 @@ class OTRN : NSObject {
   /// Publishes right away when the native publisher exists. Otherwise the request is kept until the
   /// publisher view creates the publisher (see `registerPublisher`), instead of being silently dropped.
   func requestPublish(sessionId: String, publisherId: String) {
-    pendingPublishLock.lock()
     guard publishers[publisherId] != nil else {
       pendingPublishes[publisherId] = sessionId
-      pendingPublishLock.unlock()
       return
     }
-    pendingPublishLock.unlock()
     publishNow(sessionId: sessionId, publisherId: publisherId)
   }
 
   /// Makes the publisher visible to `requestPublish` only once it is fully configured, and runs a
-  /// publish request that arrived before that. Store and lookup share the lock so none is missed.
+  /// publish request that arrived before that. Main-actor isolation orders the store and lookup.
   func registerPublisher(_ publisher: OTPublisher, publisherId: String) {
-    pendingPublishLock.lock()
     publishers[publisherId] = publisher
     let sessionId = pendingPublishes.removeValue(forKey: publisherId)
-    pendingPublishLock.unlock()
     if let sessionId = sessionId {
       publishNow(sessionId: sessionId, publisherId: publisherId)
     }
   }
 
   func cancelPendingPublish(publisherId: String) {
-    pendingPublishLock.lock()
     pendingPublishes.removeValue(forKey: publisherId)
-    pendingPublishLock.unlock()
   }
 
   private func publishNow(sessionId: String, publisherId: String) {
