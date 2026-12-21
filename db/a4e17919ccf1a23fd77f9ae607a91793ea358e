@@ -1,0 +1,7 @@
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "vonage-override-1.0.0",
+  "base_commit_sha": "dba4e17919ccf1a23fd77f9ae607a91793ea358e",
+  "prompts": {}
+}
