@@ -14,7 +14,16 @@ if linkage != nil
   use_frameworks! :linkage => linkage.to_sym
 end
 
+vonage_sdk_podspec = [
+  '@vonage/client-sdk-video-react-native',
+  'opentok-react-native',
+  '@opentok/opentok-react-native'
+].map { |name|
+  File.join(__dir__, '..', 'node_modules', name, 'ios', 'podspecs', 'VonageClientSDKVideo.podspec')
+}.find { |path| File.exist?(path) }
+
 target 'ReactNativeTesApp' do
+  pod 'VonageClientSDKVideo', :podspec => vonage_sdk_podspec
   config = use_native_modules!
   use_react_native!(
     :path => config[:reactNativePath],
