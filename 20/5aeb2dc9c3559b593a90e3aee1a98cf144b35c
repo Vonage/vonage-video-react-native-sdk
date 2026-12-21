@@ -1,0 +1,40 @@
+React-native-TestApp/sdk-config.json
+  64b2e3c2d9e63812 1-4
+package-lock.json
+  64b2e3c2d9e63812 1-2
+package.json
+  64b2e3c2d9e63812 1
+src/generated/packageInfo.js
+  64b2e3c2d9e63812 1
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "vonage-override-1.0.0",
+  "base_commit_sha": "205aeb2dc9c3559b593a90e3aee1a98cf144b35c",
+  "prompts": {
+    "64b2e3c2d9e63812": {
+      "agent_id": {
+        "tool": "kirocrew",
+        "id": "db4c7f99-1d80-4ccd-912c-52ede9bee1d0",
+        "model": "claude"
+      },
+      "human_author": "Victor Cuenca <victor.cuenca@vonage.com>",
+      "messages": [
+        {
+          "type": "user",
+          "text": "[vonage-git-ai override: 100% AI]",
+          "timestamp": "2026-12-21T16:00:55.000Z"
+        },
+        {
+          "type": "assistant",
+          "text": "Attribution set via vonage-git-ai override (kirocrew/claude).",
+          "timestamp": "2026-12-21T16:00:55.000Z"
+        }
+      ],
+      "total_additions": 8,
+      "total_deletions": 8,
+      "accepted_lines": 8,
+      "overriden_lines": 0
+    }
+  }
+}
