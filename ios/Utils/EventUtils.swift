@@ -100,15 +100,15 @@ class EventUtils {
         return layerStats;
     }
 
-    // Stats dictionaries only hold strings, finite numbers and nested containers, so serialization
-    // can't fail unless the SDK has a bug. Crash at the caller's location instead of dropping the event.
-    static func jsonString(_ value: Any, file: StaticString = #fileID, line: UInt = #line) -> String {
-        do {
-            let data = try JSONSerialization.data(withJSONObject: value);
-            return String(decoding: data, as: UTF8.self);
-        } catch {
-            fatalError("Event stats JSON serialization failed: \(error)", file: file, line: line);
+    // JSONSerialization raises an Objective-C exception, which Swift can't catch, for values it can't
+    // encode (NaN, Date, native objects, enums, non-string keys). Check first, so a bad value drops the event.
+    static func jsonString(_ value: Any, file: StaticString = #fileID, line: UInt = #line) -> String? {
+        guard JSONSerialization.isValidJSONObject(value),
+              let data = try? JSONSerialization.data(withJSONObject: value) else {
+            print("ERROR[OpenTok]: stats event dropped, payload is not valid JSON (\(file):\(line))");
+            return nil;
         }
+        return String(decoding: data, as: UTF8.self);
     }
 
     static func preparePublisherVideoNetworkStatsItem(_ value: OTPublisherKitVideoNetworkStats) -> Dictionary<String, Any> {

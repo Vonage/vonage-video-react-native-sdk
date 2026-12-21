@@ -608,12 +608,7 @@ private class PublisherNetworkStatsDelegateHandler: NSObject,
     ) {
         let statsArray = EventUtils.preparePublisherAudioNetworkStats(stats)
 
-        if let jsonData = try? JSONSerialization.data(
-            withJSONObject: statsArray
-        ),
-            let jsonString = String(data: jsonData, encoding: .utf8),
-            let impl = impl
-        {
+        if let jsonString = EventUtils.jsonString(statsArray), let impl = impl {
             impl.strictUIViewContainer?.handleAudioNetworkStats(jsonString)
         }
     }
@@ -624,12 +619,7 @@ private class PublisherNetworkStatsDelegateHandler: NSObject,
     ) {
         let statsArray = EventUtils.preparePublisherVideoNetworkStats(stats)
 
-        if let jsonData = try? JSONSerialization.data(
-            withJSONObject: statsArray
-        ),
-            let jsonString = String(data: jsonData, encoding: .utf8),
-            let impl = impl
-        {
+        if let jsonString = EventUtils.jsonString(statsArray), let impl = impl {
             impl.strictUIViewContainer?.handleVideoNetworkStats(jsonString)
         }
     }
@@ -638,21 +628,21 @@ private class PublisherNetworkStatsDelegateHandler: NSObject,
         videoQualityChanged stats: OTPublisherKitVideoNetworkStats,
         reason: OTPublisherVideoEventReason
     ) {
-        let eventData: [String: Any] = [
+        guard let jsonStats = EventUtils.jsonString(
+            EventUtils.preparePublisherVideoNetworkStatsItem(stats)
+        ) else { return }
+        impl?.strictUIViewContainer?.handleVideoQualityChanged([
             "reason": Utils.convertPublisherVideoQualityChangedReason(reason),
-            "jsonStats": EventUtils.jsonString(
-                EventUtils.preparePublisherVideoNetworkStatsItem(stats)
-            ),
-        ]
-        impl?.strictUIViewContainer?.handleVideoQualityChanged(eventData)
+            "jsonStats": jsonStats,
+        ])
     }
     func publisher(
         _ publisher: OTPublisherKit,
         mediaLinkStatsUpdated mediaLinkStats: [OTPublisherKitMediaLinkStats]
     ) {
-        let jsonString = EventUtils.jsonString(
+        guard let jsonString = EventUtils.jsonString(
             mediaLinkStats.map { EventUtils.preparePublisherMediaLinkStats($0) }
-        )
+        ) else { return }
         impl?.strictUIViewContainer?.handleMediaLinkStats(jsonString)
     }
     func publisher(
@@ -660,13 +650,13 @@ private class PublisherNetworkStatsDelegateHandler: NSObject,
         networkConditionChanged mediaLinkStats: OTPublisherKitMediaLinkStats,
         reason: OTNetworkReason
     ) {
-        let eventData: [String: Any] = [
+        guard let jsonStats = EventUtils.jsonString(
+            EventUtils.preparePublisherMediaLinkStats(mediaLinkStats)
+        ) else { return }
+        impl?.strictUIViewContainer?.handleNetworkConditionChanged([
             "reason": Utils.convertNetworkConditionChangedReason(reason),
-            "jsonStats": EventUtils.jsonString(
-                EventUtils.preparePublisherMediaLinkStats(mediaLinkStats)
-            ),
-        ]
-        impl?.strictUIViewContainer?.handleNetworkConditionChanged(eventData)
+            "jsonStats": jsonStats,
+        ])
     }
 }
 

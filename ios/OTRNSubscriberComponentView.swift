@@ -592,14 +592,7 @@ private class SubscriberNetworkStatsDelegateHandler: NSObject,
         var statsDict: Dictionary<String, Any> = EventUtils.prepareSubscriberVideoNetworkStatsEventData(stats);
 
         var subscriberInfo: [String: Any] = [:]
-        if let jsonData = try? JSONSerialization.data(
-            withJSONObject: statsDict),
-            let jsonString = String(data: jsonData, encoding: .utf8)
-        {
-            subscriberInfo["jsonStats"] = jsonString
-        } else {
-            subscriberInfo["jsonStats"] = ""
-        }
+        subscriberInfo["jsonStats"] = EventUtils.jsonString(statsDict) ?? ""
 
         if let cachedStream = getCachedStreamData() {
             subscriberInfo["stream"] = cachedStream
@@ -624,14 +617,7 @@ private class SubscriberNetworkStatsDelegateHandler: NSObject,
         ]
 
         var subscriberInfo: [String: Any] = [:]
-        if let jsonData = try? JSONSerialization.data(
-            withJSONObject: statsDict),
-            let jsonString = String(data: jsonData, encoding: .utf8)
-        {
-            subscriberInfo["jsonStats"] = jsonString
-        } else {
-            subscriberInfo["jsonStats"] = ""
-        }
+        subscriberInfo["jsonStats"] = EventUtils.jsonString(statsDict) ?? ""
 
         if let cachedStream = getCachedStreamData() {
             subscriberInfo["stream"] = cachedStream
@@ -649,21 +635,21 @@ private class SubscriberNetworkStatsDelegateHandler: NSObject,
         videoQualityChanged stats: OTSubscriberKitVideoNetworkStats,
         reason: OTSubscriberVideoEventReason
     ) {
-        impl?.strictUIViewContainer?.handleVideoQualityChanged(
-            makeEventData(
-                stats: EventUtils.prepareSubscriberVideoNetworkStatsEventData(stats),
-                reason: Utils.convertSubscriberVideoQualityChangedReason(reason)
-            )
-        )
+        guard let eventData = makeEventData(
+            stats: EventUtils.prepareSubscriberVideoNetworkStatsEventData(stats),
+            reason: Utils.convertSubscriberVideoQualityChangedReason(reason)
+        ) else { return }
+        impl?.strictUIViewContainer?.handleVideoQualityChanged(eventData)
     }
 
     func subscriber(
         _ subscriber: OTSubscriberKit,
         mediaLinkStatsUpdated mediaLinkStats: OTSubscriberKitMediaLinkStats
     ) {
-        impl?.strictUIViewContainer?.handleMediaLinkStats(
-            makeEventData(stats: EventUtils.prepareSubscriberMediaLinkStats(mediaLinkStats))
-        )
+        guard let eventData = makeEventData(
+            stats: EventUtils.prepareSubscriberMediaLinkStats(mediaLinkStats)
+        ) else { return }
+        impl?.strictUIViewContainer?.handleMediaLinkStats(eventData)
     }
 
     func subscriber(
@@ -671,18 +657,18 @@ private class SubscriberNetworkStatsDelegateHandler: NSObject,
         networkConditionChanged mediaLinkStats: OTSubscriberKitMediaLinkStats,
         reason: OTNetworkReason
     ) {
-        impl?.strictUIViewContainer?.handleNetworkConditionChanged(
-            makeEventData(
-                stats: EventUtils.prepareSubscriberMediaLinkStats(mediaLinkStats),
-                reason: Utils.convertNetworkConditionChangedReason(reason)
-            )
-        )
+        guard let eventData = makeEventData(
+            stats: EventUtils.prepareSubscriberMediaLinkStats(mediaLinkStats),
+            reason: Utils.convertNetworkConditionChangedReason(reason)
+        ) else { return }
+        impl?.strictUIViewContainer?.handleNetworkConditionChanged(eventData)
     }
 
-    private func makeEventData(stats: Any, reason: String? = nil) -> [String: Any] {
+    private func makeEventData(stats: Any, reason: String? = nil) -> [String: Any]? {
+        guard let jsonStats = EventUtils.jsonString(stats) else { return nil }
         var eventData: [String: Any] = [
             "stream": getCachedStreamData() ?? NSNull(),
-            "jsonStats": EventUtils.jsonString(stats),
+            "jsonStats": jsonStats,
         ]
         if let reason = reason {
             eventData["reason"] = reason
