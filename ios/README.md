@@ -6,7 +6,7 @@ iOS implementation for the OpenTok React Native library.
 
 The native iOS SDK is resolved through the podspec in `ios/podspecs/VonageClientSDKVideo.podspec`. Consumer apps must reference it from their `Podfile`; see the iOS setup section in the root `README.md`.
 
-This is temporary, until SPM is enabled for this dependency.
+> **Temporary:** this setup is a workaround until Swift Package Manager (SPM) is enabled for this dependency. The extra `Podfile` line will not be needed after that.
 
 ## Table of Contents
 
