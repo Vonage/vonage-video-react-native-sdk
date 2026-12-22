@@ -1,0 +1,34 @@
+ios/README.md
+  307f54241b52303b 1
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "vonage-override-1.0.0",
+  "base_commit_sha": "21b9be8d1ac1e3b13e26d7f6cb0d13e99720b52f",
+  "prompts": {
+    "307f54241b52303b": {
+      "agent_id": {
+        "tool": "kirocrew",
+        "id": "7fea8911-5754-4268-904d-b4ec15ff8176",
+        "model": "claude"
+      },
+      "human_author": "Victor Cuenca <victor.cuenca@vonage.com>",
+      "messages": [
+        {
+          "type": "user",
+          "text": "[vonage-git-ai override: 100% AI]",
+          "timestamp": "2026-12-22T11:48:08.000Z"
+        },
+        {
+          "type": "assistant",
+          "text": "Attribution set via vonage-git-ai override (kirocrew/claude).",
+          "timestamp": "2026-12-22T11:48:08.000Z"
+        }
+      ],
+      "total_additions": 1,
+      "total_deletions": 1,
+      "accepted_lines": 1,
+      "overriden_lines": 0
+    }
+  }
+}
