@@ -36,6 +36,8 @@ npm install opentok-react-native@<VERSION>
 
 ### iOS setup (version 2.35.1)
 
+> **Temporary:** this setup is a workaround until Swift Package Manager (SPM) is enabled for this dependency. The extra `Podfile` line will not be needed after that.
+
 Version 2.35.1 uses the native iOS SDK 2.35.2, which is not published on CocoaPods Trunk (read-only since December 2, 2026). The package ships a podspec for it that downloads the released XCFramework. Add this line to the app target in your `ios/Podfile`, before `use_native_modules!`:
 
 ```ruby
@@ -50,7 +52,6 @@ For the OpenTok package use `../node_modules/opentok-react-native/ios/podspecs/V
 
 - If your `Podfile` already declares `VonageClientSDKVideo`, replace that line.
 - The zip is pinned with a SHA-256 checksum, so `pod install` fails if the file on S3 changes.
-- This is an interim workaround. A long-term solution (Swift Package Manager) is tracked in VIDCS-5402.
 
 ### Basic Usage
 
